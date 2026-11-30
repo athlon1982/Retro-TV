@@ -34,7 +34,7 @@
     <EmbeddedResource Include="Assets\folder.jpg" />
     <!-- meta.json + icon ship next to the DLL inside the release zip (see build.sh). -->
     <None Include="meta.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\..\repo\assets\icon.webp" Link="icon.webp" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\assets\icon.webp" Link="icon.webp" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -5,349 +5,364 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.RetroTv.Weather;
+using MediaBrowser.Common.Plugins;
 using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.RetroTv.Guide;
 
-/// <summary>
-/// The weather channel (BackWhen slot 125 WEATHER). Forecast comes from
-/// Open-Meteo (free, keyless, CC BY 4.0 — every surface carries
-/// "Weather data by Open-Meteo.com"). The forecast refreshes every 15
-/// minutes; the channel keeps serving the last good forecast when the API
-/// is down, and marks stale programs "forecast as of &lt;time&gt;" when the
-/// data is older than 2 hours. The channel's guide entries are three
-/// rotating 5-minute segments (Current Conditions / 7-Day Outlook /
-/// Hourly Forecast), so the guide grid reads naturally.
-/// </summary>
 public class WeatherChannel
 {
-    /// <summary>One weather segment in the rotating loop.</summary>
-    public const int SegmentSeconds = 300;
+	public const int SegmentSeconds = 300;
 
-    private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(15);
-    private static readonly TimeSpan StaleAfter = TimeSpan.FromHours(2);
+	public const double DefaultLatitude = 43.4736;
 
-    private readonly OpenMeteoClient _weather;
-    private readonly ILogger<WeatherChannel> _logger;
-    private readonly object _lock = new();
-    private OpenMeteoClient.Forecast? _lastForecast;
-    private DateTimeOffset _lastFetchAttempt = DateTimeOffset.MinValue;
-    private bool _refreshRunning;
+	public const double DefaultLongitude = -72.9832;
 
-    public WeatherChannel(OpenMeteoClient weather, ILogger<WeatherChannel> logger)
-    {
-        _weather = weather;
-        _logger = logger;
-    }
+	public const string DefaultPlaceName = "Wallingford, VT";
 
-    /// <summary>Current cached forecast (null before the first successful fetch).</summary>
-    public OpenMeteoClient.Forecast? LastForecast
-    {
-        get
-        {
-            lock (_lock)
-            {
-                return _lastForecast;
-            }
-        }
-    }
+	private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(15L);
 
-    /// <summary>True when the cached forecast is older than 2 hours (or missing).</summary>
-    public bool IsStale
-    {
-        get
-        {
-            lock (_lock)
-            {
-                return _lastForecast is null || DateTimeOffset.UtcNow - _lastForecast.FetchedAt > StaleAfter;
-            }
-        }
-    }
+	private static readonly TimeSpan StaleAfter = TimeSpan.FromHours(2);
 
-    /// <summary>Refresh the forecast if it is older than 15 minutes. Never throws; a failure keeps the last good forecast.</summary>
-    public async Task RefreshAsync(CancellationToken cancellationToken)
-    {
-        OpenMeteoClient.Forecast? forecast = null;
-        lock (_lock)
-        {
-            if (_refreshRunning)
-            {
-                return;
-            }
+	private readonly OpenMeteoClient _weather;
 
-            if (_lastForecast is not null && DateTimeOffset.UtcNow - _lastForecast.FetchedAt < RefreshInterval)
-            {
-                return;
-            }
+	private readonly ILogger<WeatherChannel> _logger;
 
-            if (DateTimeOffset.UtcNow - _lastFetchAttempt < TimeSpan.FromMinutes(1))
-            {
-                return;
-            }
+	private readonly object _lock = new object();
 
-            _refreshRunning = true;
-            _lastFetchAttempt = DateTimeOffset.UtcNow;
-        }
+	private OpenMeteoClient.Forecast? _lastForecast;
 
-        try
-        {
-            var config = Plugin.Instance?.Configuration;
-            if (config?.WeatherLatitude is null || config.WeatherLongitude is null)
-            {
-                _logger.LogWarning("[RetroTv] Weather channel has no coordinates yet — save the zip code on the config page first.");
-                return;
-            }
+	private DateTimeOffset _lastFetchAttempt = DateTimeOffset.MinValue;
 
-            forecast = await _weather.GetForecastAsync(config.WeatherLatitude.Value, config.WeatherLongitude.Value, cancellationToken).ConfigureAwait(false);
-            if (forecast is null)
-            {
-                _logger.LogWarning("[RetroTv] Open-Meteo forecast refresh failed; the weather channel keeps the last good forecast.");
-                return;
-            }
+	private bool _refreshRunning;
 
-            lock (_lock)
-            {
-                _lastForecast = forecast;
-            }
+	public OpenMeteoClient.Forecast? LastForecast
+	{
+		get
+		{
+			lock (_lock)
+			{
+				return _lastForecast;
+			}
+		}
+	}
 
-            _logger.LogInformation("[RetroTv] Weather forecast refreshed for {Place} ({Zip}).", config.WeatherPlaceName, config.WeatherZipCode);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _logger.LogWarning(ex, "[RetroTv] Weather forecast refresh failed; the weather channel keeps the last good forecast: {Message}", ex.Message);
-        }
-        finally
-        {
-            lock (_lock)
-            {
-                _refreshRunning = false;
-            }
-        }
-    }
+	public bool IsStale
+	{
+		get
+		{
+			lock (_lock)
+			{
+				return _lastForecast == null || DateTimeOffset.UtcNow - _lastForecast.FetchedAt > StaleAfter;
+			}
+		}
+	}
 
-    /// <summary>Guide schedule for the weather channel: the three segments rotate on a 5-minute cycle, anchored like every other channel.</summary>
-    public List<ScheduleEngine.ScheduledProgramme> GetSchedule(DateTimeOffset from, double hours)
-    {
-        var segments = GetSegments();
-        return ScheduleEngine.ScheduleFrom(segments, from, hours);
-    }
+	public WeatherChannel(OpenMeteoClient weather, ILogger<WeatherChannel> logger)
+	{
+		_weather = weather;
+		_logger = logger;
+	}
 
-    /// <summary>The three rotating segments, with text from the latest forecast (or an unavailable slate).</summary>
-    public List<ScheduleEngine.GuideItem> GetSegments()
-    {
-        var forecast = LastForecast;
-        var place = Plugin.Instance?.Configuration.WeatherPlaceName ?? string.Empty;
-        var staleNote = forecast is null
-            ? "forecast unavailable"
-            : IsStale
-                ? "forecast as of " + forecast.FetchedAt.ToString("g", CultureInfo.InvariantCulture)
-                : string.Empty;
+	public async Task RefreshAsync(CancellationToken cancellationToken)
+	{
+		lock (_lock)
+		{
+			if (_refreshRunning || (_lastForecast != null && DateTimeOffset.UtcNow - _lastForecast.FetchedAt < RefreshInterval) || DateTimeOffset.UtcNow - _lastFetchAttempt < TimeSpan.FromMinutes(1L))
+			{
+				return;
+			}
+			_refreshRunning = true;
+			_lastFetchAttempt = DateTimeOffset.UtcNow;
+		}
+		try
+		{
+			PluginConfiguration config = ((BasePlugin<PluginConfiguration>)(object)Plugin.Instance)?.Configuration;
+			bool num = !(config?.WeatherLatitude).HasValue || !config.WeatherLongitude.HasValue;
+			double latitude = config?.WeatherLatitude ?? 43.4736;
+			double longitude = config?.WeatherLongitude ?? (-72.9832);
+			string place = (string.IsNullOrWhiteSpace(config?.WeatherPlaceName) ? "Wallingford, VT" : config.WeatherPlaceName);
+			if (num)
+			{
+				_logger.LogInformation("[RetroTv] Weather channel has no coordinates set — using the default location (Wallingford, VT) until an area is picked on the config page.");
+			}
+			OpenMeteoClient.Forecast forecast = await _weather.GetForecastAsync(latitude, longitude, cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+			if (forecast == null)
+			{
+				_logger.LogWarning("[RetroTv] Open-Meteo forecast refresh failed; the weather channel keeps the last good forecast.");
+				return;
+			}
+			lock (_lock)
+			{
+				_lastForecast = forecast;
+			}
+			_logger.LogInformation("[RetroTv] Weather forecast refreshed for {Place} ({Zip}).", place, config?.WeatherZipCode);
+		}
+		catch (Exception ex) when (!(ex is OperationCanceledException))
+		{
+			_logger.LogWarning(ex, "[RetroTv] Weather forecast refresh failed; the weather channel keeps the last good forecast: {Message}", ex.Message);
+		}
+		finally
+		{
+			lock (_lock)
+			{
+				_refreshRunning = false;
+			}
+		}
+	}
 
-        var current = forecast is null
-            ? "Weather data is unavailable right now. Please check back shortly."
-            : DescribeCurrent(forecast, place);
-        var outlook = forecast is null
-            ? "The 7-day outlook is unavailable right now."
-            : DescribeOutlook(forecast);
-        var hourly = forecast is null
-            ? "The hourly forecast is unavailable right now."
-            : DescribeHourly(forecast);
+	public List<ScheduleEngine.ScheduledProgramme> GetSchedule(DateTimeOffset from, double hours)
+	{
+		return ScheduleEngine.ScheduleFrom(GetSegments(), from, hours);
+	}
 
-        if (!string.IsNullOrEmpty(staleNote))
-        {
-            current += " (" + staleNote + ")";
-            outlook += " (" + staleNote + ")";
-            hourly += " (" + staleNote + ")";
-        }
+	public List<ScheduleEngine.GuideItem> GetSegments()
+	{
+		OpenMeteoClient.Forecast lastForecast = LastForecast;
+		string text = ((BasePlugin<PluginConfiguration>)(object)Plugin.Instance)?.Configuration.WeatherPlaceName ?? string.Empty;
+		string text2;
+		if (lastForecast == null)
+		{
+			text2 = "forecast unavailable";
+		}
+		else
+		{
+			text2 = (IsStale ? ("forecast as of " + lastForecast.FetchedAt.ToString("g", CultureInfo.InvariantCulture)) : string.Empty);
+		}
+		string text3 = ((lastForecast == null) ? "Weather data is unavailable right now. Please check back shortly." : DescribeCurrent(lastForecast, text));
+		string text4 = ((lastForecast == null) ? "The 7-day outlook is unavailable right now." : DescribeOutlook(lastForecast));
+		string text5 = ((lastForecast == null) ? "The hourly forecast is unavailable right now." : DescribeHourly(lastForecast));
+		if (!string.IsNullOrEmpty(text2))
+		{
+			text3 = text3 + " (" + text2 + ")";
+			text4 = text4 + " (" + text2 + ")";
+			text5 = text5 + " (" + text2 + ")";
+		}
+		return new List<ScheduleEngine.GuideItem>
+		{
+			new ScheduleEngine.GuideItem
+			{
+				Identifier = "weather-current",
+				Title = "Current Conditions" + (string.IsNullOrEmpty(text) ? string.Empty : (" — " + text)),
+				RuntimeSeconds = 300,
+				Description = text3,
+				Tier = "pd"
+			},
+			new ScheduleEngine.GuideItem
+			{
+				Identifier = "weather-outlook",
+				Title = "7-Day Outlook" + (string.IsNullOrEmpty(text) ? string.Empty : (" — " + text)),
+				RuntimeSeconds = 300,
+				Description = text4,
+				Tier = "pd"
+			},
+			new ScheduleEngine.GuideItem
+			{
+				Identifier = "weather-hourly",
+				Title = "Hourly Forecast" + (string.IsNullOrEmpty(text) ? string.Empty : (" — " + text)),
+				RuntimeSeconds = 300,
+				Description = text5,
+				Tier = "pd"
+			}
+		};
+	}
 
-        return new List<ScheduleEngine.GuideItem>
-        {
-            new() { Identifier = "weather-current", Title = "Current Conditions" + (string.IsNullOrEmpty(place) ? string.Empty : " — " + place), RuntimeSeconds = SegmentSeconds, Description = current, Tier = "pd" },
-            new() { Identifier = "weather-outlook", Title = "7-Day Outlook" + (string.IsNullOrEmpty(place) ? string.Empty : " — " + place), RuntimeSeconds = SegmentSeconds, Description = outlook, Tier = "pd" },
-            new() { Identifier = "weather-hourly", Title = "Hourly Forecast" + (string.IsNullOrEmpty(place) ? string.Empty : " — " + place), RuntimeSeconds = SegmentSeconds, Description = hourly, Tier = "pd" }
-        };
-    }
+	public List<string> BuildSlateLines(string segmentIdentifier)
+	{
+		OpenMeteoClient.Forecast lastForecast = LastForecast;
+		string text = ((BasePlugin<PluginConfiguration>)(object)Plugin.Instance)?.Configuration.WeatherPlaceName ?? "Unknown location";
+		List<string> list = new List<string> { "RETRO TV  •  WEATHER  •  " + text.ToUpperInvariant() };
+		if (lastForecast == null)
+		{
+			list.Add("Weather data is unavailable right now.");
+			list.Add("Please check back shortly.");
+		}
+		else
+		{
+			if (!(segmentIdentifier == "weather-outlook"))
+			{
+				if (segmentIdentifier == "weather-hourly")
+				{
+					list.Add("HOURLY FORECAST");
+					list.AddRange(HourlyLines(lastForecast));
+				}
+				else
+				{
+					list.Add("CURRENT CONDITIONS");
+					list.AddRange(CurrentLines(lastForecast));
+				}
+			}
+			else
+			{
+				list.Add("7-DAY OUTLOOK");
+				list.AddRange(OutlookLines(lastForecast));
+			}
+			if (IsStale)
+			{
+				list.Add("Forecast as of " + lastForecast.FetchedAt.ToString("g", CultureInfo.InvariantCulture));
+			}
+		}
+		list.Add("Weather data by Open-Meteo.com");
+		return list;
+	}
 
-    /// <summary>Text lines for the stream slate renderer (ffmpeg drawtext). First line is the segment title; the rest is the forecast.</summary>
-    public List<string> BuildSlateLines(string segmentIdentifier)
-    {
-        var forecast = LastForecast;
-        var place = Plugin.Instance?.Configuration.WeatherPlaceName ?? "Unknown location";
-        var lines = new List<string> { "RETRO TV  •  WEATHER  •  " + place.ToUpperInvariant() };
-        if (forecast is null)
-        {
-            lines.Add("Weather data is unavailable right now.");
-            lines.Add("Please check back shortly.");
-        }
-        else
-        {
-            switch (segmentIdentifier)
-            {
-                case "weather-outlook":
-                    lines.Add("7-DAY OUTLOOK");
-                    lines.AddRange(OutlookLines(forecast));
-                    break;
-                case "weather-hourly":
-                    lines.Add("HOURLY FORECAST");
-                    lines.AddRange(HourlyLines(forecast));
-                    break;
-                default:
-                    lines.Add("CURRENT CONDITIONS");
-                    lines.AddRange(CurrentLines(forecast));
-                    break;
-            }
+	private static List<string> CurrentLines(OpenMeteoClient.Forecast forecast)
+	{
+		OpenMeteoClient.CurrentConditions current = forecast.Current;
+		List<string> list = new List<string>();
+		list.Add(DescribeCode(current.WeatherCode) + (current.TemperatureF.HasValue ? $"  •  {current.TemperatureF.Value:F0} F" : string.Empty));
+		if (current.WindMph.HasValue)
+		{
+			list.Add($"Wind {Compass(current.WindDirectionDeg)} {current.WindMph.Value:F0} mph");
+		}
+		if (current.HumidityPct.HasValue)
+		{
+			list.Add($"Humidity {current.HumidityPct.Value:F0}%");
+		}
+		list.AddRange(OutlookLines(forecast).Take(3));
+		return list;
+	}
 
-            if (IsStale)
-            {
-                lines.Add("Forecast as of " + forecast.FetchedAt.ToString("g", CultureInfo.InvariantCulture));
-            }
-        }
+	private static List<string> OutlookLines(OpenMeteoClient.Forecast forecast)
+	{
+		List<string> list = new List<string>();
+		OpenMeteoClient.DailyForecast daily = forecast.Daily;
+		int num = Math.Min(7, daily.Time.Length);
+		for (int i = 0; i < num; i++)
+		{
+			string value = (DateTime.TryParse(daily.Time[i], CultureInfo.InvariantCulture, DateTimeStyles.None, out var result) ? result.ToString("ddd MMM d", CultureInfo.InvariantCulture) : daily.Time[i]);
+			string value2 = ((i < daily.TemperatureMaxF.Length && daily.TemperatureMaxF[i].HasValue) ? $"{daily.TemperatureMaxF[i].GetValueOrDefault():F0}F" : "?");
+			string value3 = ((i < daily.TemperatureMinF.Length && daily.TemperatureMinF[i].HasValue) ? $"{daily.TemperatureMinF[i].GetValueOrDefault():F0}F" : "?");
+			string value4 = ((i < daily.WeatherCode.Length) ? DescribeCode(daily.WeatherCode[i]) : string.Empty);
+			string value5 = ((i < daily.PrecipitationProbabilityMax.Length && daily.PrecipitationProbabilityMax[i].HasValue) ? $"  •  {daily.PrecipitationProbabilityMax[i].GetValueOrDefault()}% precip" : string.Empty);
+			list.Add($"{value}: {value4}  •  {value2} / {value3}{value5}");
+		}
+		return list;
+	}
 
-        lines.Add("Weather data by Open-Meteo.com");
-        return lines;
-    }
+	private static List<string> HourlyLines(OpenMeteoClient.Forecast forecast)
+	{
+		List<string> list = new List<string>();
+		list.Add("Next 7 days:");
+		list.AddRange(OutlookLines(forecast).Take(5));
+		return list;
+	}
 
-    private static List<string> CurrentLines(OpenMeteoClient.Forecast forecast)
-    {
-        var c = forecast.Current;
-        var lines = new List<string>();
-        lines.Add(DescribeCode(c.WeatherCode) + (c.TemperatureF.HasValue ? $"  •  {c.TemperatureF.Value:F0} F" : string.Empty));
-        if (c.WindMph.HasValue)
-        {
-            lines.Add($"Wind {Compass(c.WindDirectionDeg)} {c.WindMph.Value:F0} mph");
-        }
+	private static string DescribeCurrent(OpenMeteoClient.Forecast forecast, string place)
+	{
+		OpenMeteoClient.CurrentConditions current = forecast.Current;
+		List<string> list = new List<string>();
+		if (current.TemperatureF.HasValue)
+		{
+			list.Add($"{current.TemperatureF.Value:F0} F");
+		}
+		list.Add(DescribeCode(current.WeatherCode));
+		if (current.WindMph.HasValue)
+		{
+			list.Add($"wind {Compass(current.WindDirectionDeg)} {current.WindMph.Value:F0} mph");
+		}
+		if (current.HumidityPct.HasValue)
+		{
+			list.Add($"humidity {current.HumidityPct.Value:F0}%");
+		}
+		return (string.IsNullOrEmpty(place) ? "Current conditions: " : ("Current conditions in " + place + ": ")) + string.Join(", ", list) + ".";
+	}
 
-        if (c.HumidityPct.HasValue)
-        {
-            lines.Add($"Humidity {c.HumidityPct.Value:F0}%");
-        }
+	private static string DescribeOutlook(OpenMeteoClient.Forecast forecast)
+	{
+		OpenMeteoClient.DailyForecast daily = forecast.Daily;
+		List<string> list = new List<string>();
+		int num = Math.Min(3, daily.Time.Length);
+		for (int i = 0; i < num; i++)
+		{
+			string value = (DateTime.TryParse(daily.Time[i], CultureInfo.InvariantCulture, DateTimeStyles.None, out var result) ? result.ToString("ddd", CultureInfo.InvariantCulture) : daily.Time[i]);
+			string value2 = ((i < daily.TemperatureMaxF.Length && daily.TemperatureMaxF[i].HasValue) ? $"{daily.TemperatureMaxF[i].GetValueOrDefault():F0}F" : "?");
+			string value3 = ((i < daily.TemperatureMinF.Length && daily.TemperatureMinF[i].HasValue) ? $"{daily.TemperatureMinF[i].GetValueOrDefault():F0}F" : "?");
+			string value4 = ((i < daily.WeatherCode.Length) ? DescribeCode(daily.WeatherCode[i]) : string.Empty);
+			list.Add($"{value} {value4} {value2}/{value3}");
+		}
+		return "7-day outlook: " + string.Join("  •  ", list) + ".";
+	}
 
-        lines.AddRange(OutlookLines(forecast).Take(3));
-        return lines;
-    }
+	private static string DescribeHourly(OpenMeteoClient.Forecast forecast)
+	{
+		return DescribeOutlook(forecast);
+	}
 
-    private static List<string> OutlookLines(OpenMeteoClient.Forecast forecast)
-    {
-        var lines = new List<string>();
-        var d = forecast.Daily;
-        var days = Math.Min(7, d.Time.Length);
-        for (var i = 0; i < days; i++)
-        {
-            var date = DateTime.TryParse(d.Time[i], CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt)
-                ? dt.ToString("ddd MMM d", CultureInfo.InvariantCulture)
-                : d.Time[i];
-            var hi = i < d.TemperatureMaxF.Length && d.TemperatureMaxF[i].HasValue ? $"{d.TemperatureMaxF[i].GetValueOrDefault():F0}F" : "?";
-            var lo = i < d.TemperatureMinF.Length && d.TemperatureMinF[i].HasValue ? $"{d.TemperatureMinF[i].GetValueOrDefault():F0}F" : "?";
-            var code = i < d.WeatherCode.Length ? DescribeCode(d.WeatherCode[i]) : string.Empty;
-            var precip = i < d.PrecipitationProbabilityMax.Length && d.PrecipitationProbabilityMax[i].HasValue ? $"  •  {d.PrecipitationProbabilityMax[i].GetValueOrDefault()}% precip" : string.Empty;
-            lines.Add($"{date}: {code}  •  {hi} / {lo}{precip}");
-        }
+	public static string DescribeCode(int? code)
+	{
+		switch (code)
+		{
+		case 0:
+			return "Clear sky";
+		case 1:
+			return "Mainly clear";
+		case 2:
+			return "Partly cloudy";
+		case 3:
+			return "Overcast";
+		case 45:
+		case 48:
+			return "Fog";
+		case 51:
+			return "Light drizzle";
+		case 53:
+			return "Drizzle";
+		case 55:
+			return "Dense drizzle";
+		case 56:
+		case 57:
+			return "Freezing drizzle";
+		case 61:
+			return "Light rain";
+		case 63:
+			return "Rain";
+		case 65:
+			return "Heavy rain";
+		case 66:
+		case 67:
+			return "Freezing rain";
+		case 71:
+			return "Light snow";
+		case 73:
+			return "Snow";
+		case 75:
+			return "Heavy snow";
+		case 77:
+			return "Snow grains";
+		case 80:
+			return "Light rain showers";
+		case 81:
+			return "Rain showers";
+		case 82:
+			return "Violent rain showers";
+		case 85:
+		case 86:
+			return "Snow showers";
+		case 95:
+			return "Thunderstorm";
+		case 96:
+		case 99:
+			return "Thunderstorm with hail";
+		case null:
+			return "Unknown conditions";
+		default:
+			return "Weather code " + code.Value.ToString(CultureInfo.InvariantCulture);
+		}
+	}
 
-        return lines;
-    }
-
-    private static List<string> HourlyLines(OpenMeteoClient.Forecast forecast)
-    {
-        // The forecast response carries hourly arrays only when requested; this
-        // client requests them, but the Forecast model keeps current + daily.
-        // The hourly segment therefore shows the 7-day outlook until the
-        // hourly arrays are surfaced in the model (a later slice).
-        var lines = new List<string> { "Next 7 days:" };
-        lines.AddRange(OutlookLines(forecast).Take(5));
-        return lines;
-    }
-
-    private static string DescribeCurrent(OpenMeteoClient.Forecast forecast, string place)
-    {
-        var c = forecast.Current;
-        var parts = new List<string>();
-        if (c.TemperatureF.HasValue)
-        {
-            parts.Add($"{c.TemperatureF.Value:F0} F");
-        }
-
-        parts.Add(DescribeCode(c.WeatherCode));
-        if (c.WindMph.HasValue)
-        {
-            parts.Add($"wind {Compass(c.WindDirectionDeg)} {c.WindMph.Value:F0} mph");
-        }
-
-        if (c.HumidityPct.HasValue)
-        {
-            parts.Add($"humidity {c.HumidityPct.Value:F0}%");
-        }
-
-        return (string.IsNullOrEmpty(place) ? "Current conditions: " : "Current conditions in " + place + ": ")
-               + string.Join(", ", parts) + ".";
-    }
-
-    private static string DescribeOutlook(OpenMeteoClient.Forecast forecast)
-    {
-        var d = forecast.Daily;
-        var parts = new List<string>();
-        var days = Math.Min(3, d.Time.Length);
-        for (var i = 0; i < days; i++)
-        {
-            var date = DateTime.TryParse(d.Time[i], CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt)
-                ? dt.ToString("ddd", CultureInfo.InvariantCulture)
-                : d.Time[i];
-            var hi = i < d.TemperatureMaxF.Length && d.TemperatureMaxF[i].HasValue ? $"{d.TemperatureMaxF[i].GetValueOrDefault():F0}F" : "?";
-            var lo = i < d.TemperatureMinF.Length && d.TemperatureMinF[i].HasValue ? $"{d.TemperatureMinF[i].GetValueOrDefault():F0}F" : "?";
-            var code = i < d.WeatherCode.Length ? DescribeCode(d.WeatherCode[i]) : string.Empty;
-            parts.Add($"{date} {code} {hi}/{lo}");
-        }
-
-        return "7-day outlook: " + string.Join("  •  ", parts) + ".";
-    }
-
-    private static string DescribeHourly(OpenMeteoClient.Forecast forecast)
-    {
-        return DescribeOutlook(forecast);
-    }
-
-    /// <summary>WMO weather code → plain words.</summary>
-    public static string DescribeCode(int? code)
-    {
-        return code switch
-        {
-            0 => "Clear sky",
-            1 => "Mainly clear",
-            2 => "Partly cloudy",
-            3 => "Overcast",
-            45 or 48 => "Fog",
-            51 => "Light drizzle",
-            53 => "Drizzle",
-            55 => "Dense drizzle",
-            56 or 57 => "Freezing drizzle",
-            61 => "Light rain",
-            63 => "Rain",
-            65 => "Heavy rain",
-            66 or 67 => "Freezing rain",
-            71 => "Light snow",
-            73 => "Snow",
-            75 => "Heavy snow",
-            77 => "Snow grains",
-            80 => "Light rain showers",
-            81 => "Rain showers",
-            82 => "Violent rain showers",
-            85 or 86 => "Snow showers",
-            95 => "Thunderstorm",
-            96 or 99 => "Thunderstorm with hail",
-            null => "Unknown conditions",
-            _ => "Weather code " + code.Value.ToString(CultureInfo.InvariantCulture)
-        };
-    }
-
-    /// <summary>Wind direction degrees → compass point.</summary>
-    public static string Compass(double? degrees)
-    {
-        if (degrees is null)
-        {
-            return string.Empty;
-        }
-
-        var points = new[] { "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW" };
-        var idx = (int)Math.Round(degrees.Value / 22.5) % 16;
-        return points[idx];
-    }
+	public static string Compass(double? degrees)
+	{
+		if (!degrees.HasValue)
+		{
+			return string.Empty;
+		}
+		string[] array = new string[16]
+		{
+			"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW",
+			"SW", "WSW", "W", "WNW", "NW", "NNW"
+		};
+		int num = (int)Math.Round(degrees.Value / 22.5) % 16;
+		return array[num];
+	}
 }

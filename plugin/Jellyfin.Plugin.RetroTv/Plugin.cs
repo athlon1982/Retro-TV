@@ -8,45 +8,37 @@ using MediaBrowser.Model.Serialization;
 
 namespace Jellyfin.Plugin.RetroTv;
 
-/// <summary>
-/// Retro TV — the Internet Archive as a retro-video library and live
-/// channels inside Jellyfin. The plugin identity (Id) is permanent: it is
-/// the guid in meta.json and in the plugin repository manifest, and it must
-/// never change between versions.
-/// </summary>
 public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 {
-    /// <summary>Stable plugin identity. Generated once, 2026-11-08. Never change.</summary>
-    public static readonly Guid PluginGuid = new("25eef671-4023-4c23-badb-6c051fa0620f");
+	public static readonly Guid PluginGuid = new Guid("25eef671-4023-4c23-badb-6c051fa0620f");
 
-    public Plugin(IApplicationPaths applicationPaths, IXmlSerializer xmlSerializer)
-        : base(applicationPaths, xmlSerializer)
-    {
-        Instance = this;
-    }
+	public static Plugin? Instance { get; private set; }
 
-    /// <summary>Current plugin instance (set by the constructor). Null only before the server loads the plugin.</summary>
-    public static Plugin? Instance { get; private set; }
+	public override string Name => "Retro TV";
 
-    public override string Name => "Retro TV";
+	public override string Description => "Turns the Internet Archive into a retro-video library and live channels inside Jellyfin.";
 
-    public override string Description => "Turns the Internet Archive into a retro-video library and live channels inside Jellyfin.";
+	public override Guid Id => PluginGuid;
 
-    public override Guid Id => PluginGuid;
+	public Plugin(IApplicationPaths applicationPaths, IXmlSerializer xmlSerializer)
+		: base(applicationPaths, xmlSerializer)
+	{
+		Instance = this;
+	}
 
-    /// <summary>Configuration page served from the embedded configPage.html resource.</summary>
-    public IEnumerable<PluginPageInfo> GetPages()
-    {
-        return new[]
-        {
-            new PluginPageInfo
-            {
-                Name = Name,
-                EmbeddedResourcePath = string.Format(
-                    CultureInfo.InvariantCulture,
-                    "{0}.Configuration.configPage.html",
-                    GetType().Assembly.GetName().Name)
-            }
-        };
-    }
+	public IEnumerable<PluginPageInfo> GetPages()
+	{
+		//IL_0008: Unknown result type (might be due to invalid IL or missing references)
+		//IL_000d: Unknown result type (might be due to invalid IL or missing references)
+		//IL_0019: Unknown result type (might be due to invalid IL or missing references)
+		//IL_0044: Expected Obj, but got Unknown
+		return new PluginPageInfo[1]
+		{
+			new PluginPageInfo
+			{
+				Name = ((BasePlugin)this).Name,
+				EmbeddedResourcePath = string.Format(CultureInfo.InvariantCulture, "{0}.Configuration.configPage.html", ((object)this).GetType().Assembly.GetName().Name)
+			}
+		};
+	}
 }

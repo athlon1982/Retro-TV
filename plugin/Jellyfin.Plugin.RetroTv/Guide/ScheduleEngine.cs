@@ -1,341 +1,301 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Jellyfin.Plugin.RetroTv.Guide;
 
-/// <summary>
-/// Deterministic schedule engine — a pure function of (channel pool, wall-clock
-/// time). Port of the Stage 2 sidecar's programAt/scheduleFrom (same anchor),
-/// so the plugin's guide and the sidecar's streams can never disagree.
-/// A show is mid-programme when you tune in, just like real TV (BackWhen's
-/// shared clock). Restarting Jellyfin or the plugin never desyncs the
-/// schedule, because the schedule is computed, not stored as a timeline.
-/// </summary>
 public static class ScheduleEngine
 {
-    /// <summary>Fixed anchor: 2026-11-08T00:00:00Z — the same anchor the sidecar uses. Never change it: every schedule ever computed depends on it.</summary>
-    public static readonly DateTimeOffset Anchor = new(2026, 11, 8, 0, 0, 0, TimeSpan.Zero);
+	public class ScheduledProgramme
+	{
+		public required GuideItem Item { get; init; }
 
-    /// <summary>Fallback runtime for an item with no known runtime (30 minutes). The sidecar pools all carry runtimes; catalog-derived pools may not.</summary>
-    public const int DefaultRuntimeSeconds = 1800;
+		public required int Index { get; init; }
 
-    /// <summary>One scheduled programme.</summary>
-    public class ScheduledProgramme
-    {
-        public required GuideItem Item { get; init; }
-        public required int Index { get; init; }
-        public required DateTimeOffset Start { get; init; }
-        public required DateTimeOffset Stop { get; init; }
+		public required DateTimeOffset Start { get; init; }
 
-        /// <summary>How far into the programme we are when tuning in at the query time (0 for later programmes).</summary>
-        public TimeSpan Offset { get; init; }
-    }
+		public required DateTimeOffset Stop { get; init; }
 
-    /// <summary>One schedulable item (a pool entry or a weather segment).</summary>
-    public class GuideItem
-    {
-        public required string Identifier { get; init; }
-        public required string Title { get; init; }
-        public int? Year { get; init; }
-        public int? RuntimeSeconds { get; init; }
-        public string Description { get; set; } = string.Empty;
-        public string? Mp4Url { get; init; }
-        public string? PosterUrl { get; init; }
-        public string Tier { get; init; } = "pd";
+		public TimeSpan Offset { get; init; }
+	}
 
-        /// <summary>True for an interleaved commercial-break spot (Title is "Commercial Break", Description is the spot's title). The guide shows it as a break; the stream plays the spot's MP4.</summary>
-        public bool IsCommercialBreak { get; init; }
+	public class GuideItem
+	{
+		public required string Identifier { get; init; }
 
-        public int EffectiveRuntimeSeconds =>
-            RuntimeSeconds is > 0 ? RuntimeSeconds.Value : DefaultRuntimeSeconds;
-    }
+		public required string Title { get; init; }
 
-    /// <summary>One vintage commercial spot from breaks-pool.json.</summary>
-    public class BreakSpot
-    {
-        public required string Identifier { get; init; }
-        public required string Title { get; init; }
-        public int? Year { get; init; }
-        public required int RuntimeSeconds { get; init; }
-        public required string Mp4Url { get; init; }
-        public string? PosterUrl { get; init; }
-    }
+		public int? Year { get; init; }
 
-    /// <summary>The programme playing at <paramref name="time"/> on a channel whose items cycle in order.</summary>
-    public static ScheduledProgramme ProgramAt(IReadOnlyList<GuideItem> items, DateTimeOffset time)
-    {
-        if (items.Count == 0)
-        {
-            throw new ArgumentException("A channel needs at least one item to schedule.", nameof(items));
-        }
+		public int? RuntimeSeconds { get; init; }
 
-        var cycleMs = 0L;
-        foreach (var item in items)
-        {
-            cycleMs += (long)item.EffectiveRuntimeSeconds * 1000;
-        }
+		public string Description { get; set; } = string.Empty;
 
-        var posMs = (long)((time - Anchor).TotalMilliseconds % cycleMs);
-        if (posMs < 0)
-        {
-            posMs += cycleMs;
-        }
+		public string? Mp4Url { get; init; }
 
-        for (var i = 0; i < items.Count; i++)
-        {
-            var durMs = (long)items[i].EffectiveRuntimeSeconds * 1000;
-            if (posMs < durMs)
-            {
-                var start = time - TimeSpan.FromMilliseconds(posMs);
-                return new ScheduledProgramme
-                {
-                    Item = items[i],
-                    Index = i,
-                    Start = start,
-                    Stop = start + TimeSpan.FromMilliseconds(durMs),
-                    Offset = TimeSpan.FromMilliseconds(posMs)
-                };
-            }
+		public string? PosterUrl { get; init; }
 
-            posMs -= durMs;
-        }
+		public string Tier { get; init; } = "pd";
 
-        // Unreachable (posMs < cycleMs by construction), but keep the compiler honest.
-        return new ScheduledProgramme
-        {
-            Item = items[0],
-            Index = 0,
-            Start = time,
-            Stop = time + TimeSpan.FromSeconds(items[0].EffectiveRuntimeSeconds),
-            Offset = TimeSpan.Zero
-        };
-    }
+		public bool IsCommercialBreak { get; init; }
 
-    /// <summary>All programmes from <paramref name="from"/> for <paramref name="hours"/> hours, starting with the programme in progress.</summary>
-    public static List<ScheduledProgramme> ScheduleFrom(IReadOnlyList<GuideItem> items, DateTimeOffset from, double hours)
-    {
-        var end = from + TimeSpan.FromHours(hours);
-        var current = ProgramAt(items, from);
-        var programmes = new List<ScheduledProgramme>();
-        var t = current.Start;
-        var idx = current.Index;
-        while (t < end)
-        {
-            var item = items[idx % items.Count];
-            var dur = TimeSpan.FromSeconds(item.EffectiveRuntimeSeconds);
-            programmes.Add(new ScheduledProgramme
-            {
-                Item = item,
-                Index = idx % items.Count,
-                Start = t,
-                Stop = t + dur,
-                Offset = t == current.Start ? current.Offset : TimeSpan.Zero
-            });
-            t += dur;
-            idx++;
-        }
+		public int EffectiveRuntimeSeconds
+		{
+			get
+			{
+				int? runtimeSeconds = RuntimeSeconds;
+				if (!runtimeSeconds.HasValue || runtimeSeconds.GetValueOrDefault() <= 0)
+				{
+					return 1800;
+				}
+				return RuntimeSeconds.Value;
+			}
+		}
+	}
 
-        return programmes;
-    }
+	public class BreakSpot
+	{
+		public required string Identifier { get; init; }
 
-    /// <summary>Sort a channel's items into play order. Channels flagged oldestFirst (soaps) play oldest episode first; everything else keeps catalog order.</summary>
-    public static List<GuideItem> OrderItems(IReadOnlyList<GuideItem> items, bool oldestFirst)
-    {
-        var list = new List<GuideItem>(items);
-        if (!oldestFirst)
-        {
-            return list;
-        }
+		public required string Title { get; init; }
 
-        list.Sort((a, b) =>
-        {
-            var ya = a.Year ?? int.MaxValue;
-            var yb = b.Year ?? int.MaxValue;
-            var byYear = ya.CompareTo(yb);
-            return byYear != 0 ? byYear : string.Compare(a.Title, b.Title, StringComparison.Ordinal);
-        });
-        return list;
-    }
+		public int? Year { get; init; }
 
-    /// <summary>
-    /// Commercial breaks — a direct port of the Stage 2 sidecar's break
-    /// engine (server.mjs v0.2.0), same constants, same FNV-1a spot pick,
-    /// same greedy boundaries + repeat-boundary guard, so the plugin's
-    /// guide and the sidecar's guide agree break-for-break. Rule: at most
-    /// ONE break per hour per channel, one 30–60 s spot, at programme
-    /// boundaries only. Breaks are interleaved into the channel's
-    /// effective item list, so the guide (XMLTV + JSON) and the live
-    /// stream (ffmpeg batch) can never disagree — both walk the same
-    /// list. With breaks off, the original list is returned unchanged,
-    /// so OFF reproduces the pre-breaks feed exactly.
-    /// </summary>
-    public static class CommercialBreaks
-    {
-        /// <summary>At most one break per hour per channel.</summary>
-        public const int MinGapSeconds = 3600;
+		public required int RuntimeSeconds { get; init; }
 
-        /// <summary>One spot per break, 30–60 s.</summary>
-        public const int SpotMinSeconds = 30;
+		public required string Mp4Url { get; init; }
 
-        /// <summary>One spot per break, 30–60 s.</summary>
-        public const int SpotMaxSeconds = 60;
+		public string? PosterUrl { get; init; }
+	}
 
-        /// <summary>Eligible pool spots run 20–90 s.</summary>
-        public const int EligibleMinSeconds = 20;
+	public static class CommercialBreaks
+	{
+		public const int MinGapSeconds = 3600;
 
-        /// <summary>Eligible pool spots run 20–90 s.</summary>
-        public const int EligibleMaxSeconds = 90;
+		public const int SpotMinSeconds = 30;
 
-        /// <summary>Channel slugs that never get breaks (their programmes ARE commercials/bumpers, or audio-only).</summary>
-        public static readonly HashSet<string> ExcludedSlugs = new(StringComparer.OrdinalIgnoreCase)
-        {
-            "ad-break", "ads-1950s", "ads-1960s", "ads-1970s", "station-break", "audiobooks"
-        };
+		public const int SpotMaxSeconds = 60;
 
-        /// <summary>FNV-1a 32-bit, same as the sidecar's hashStr (uint arithmetic wraps mod 2^32, matching JS Math.imul).</summary>
-        public static uint Fnv1aHash(string s)
-        {
-            uint h = 2166136261u;
-            foreach (var c in s)
-            {
-                h ^= c;
-                h *= 16777619u;
-            }
+		public const int EligibleMinSeconds = 20;
 
-            return h;
-        }
+		public const int EligibleMaxSeconds = 90;
 
-        /// <summary>One spot for a boundary: a pure function of (channel, boundary index), so the schedule is stable across restarts and across the on/off toggle. Short pool (30–60 s) first, full pool (20–90 s) as fallback.</summary>
-        public static BreakSpot? PickSpot(string channelSlug, int boundaryIndex, IReadOnlyList<BreakSpot> shortPool, IReadOnlyList<BreakSpot> fullPool)
-        {
-            var pool = shortPool.Count > 0 ? shortPool : fullPool;
-            if (pool.Count == 0)
-            {
-                return null;
-            }
+		public static readonly HashSet<string> ExcludedSlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ad-break", "ads-1950s", "ads-1960s", "ads-1970s", "station-break", "audiobooks" };
 
-            return pool[(int)(Fnv1aHash(channelSlug + ":" + boundaryIndex) % (uint)pool.Count)];
-        }
+		public static uint Fnv1aHash(string s)
+		{
+			uint num = 2166136261u;
+			foreach (char c in s)
+			{
+				num ^= c;
+				num *= 16777619;
+			}
+			return num;
+		}
 
-        /// <summary>Boundary indices (into baseItems) after which a break goes. Greedy: a break only once &gt;= MinGapSeconds of programming have played since the last break. The list repeats forever, so the starting "time since last break" is iterated until the tail stops changing (max 10 passes) — then the repeat-boundary guard drops the first break if the wraparound gap (tail + first-break offset) would come in under the minimum.</summary>
-        public static HashSet<int> BreakBoundariesFor(IReadOnlyList<GuideItem> baseItems)
-        {
-            var startElapsed = 0;
-            var chosen = new List<int>();
-            for (var pass = 0; pass < 10; pass++)
-            {
-                var breaks = new List<int>();
-                var elapsed = startElapsed;
-                for (var i = 0; i < baseItems.Count; i++)
-                {
-                    elapsed += baseItems[i].EffectiveRuntimeSeconds;
-                    if (elapsed >= MinGapSeconds)
-                    {
-                        breaks.Add(i);
-                        elapsed = 0;
-                    }
-                }
+		public static BreakSpot? PickSpot(string channelSlug, int boundaryIndex, IReadOnlyList<BreakSpot> shortPool, IReadOnlyList<BreakSpot> fullPool)
+		{
+			IReadOnlyList<BreakSpot> readOnlyList = ((shortPool.Count > 0) ? shortPool : fullPool);
+			if (readOnlyList.Count == 0)
+			{
+				return null;
+			}
+			return readOnlyList[(int)(Fnv1aHash(channelSlug + ":" + boundaryIndex) % (uint)readOnlyList.Count)];
+		}
 
-                int tail;
-                if (breaks.Count > 0)
-                {
-                    tail = 0;
-                    for (var i = breaks[^1] + 1; i < baseItems.Count; i++)
-                    {
-                        tail += baseItems[i].EffectiveRuntimeSeconds;
-                    }
-                }
-                else
-                {
-                    tail = 0;
-                    foreach (var item in baseItems)
-                    {
-                        tail += item.EffectiveRuntimeSeconds;
-                    }
-                }
+		public static HashSet<int> BreakBoundariesFor(IReadOnlyList<GuideItem> baseItems)
+		{
+			int num = 0;
+			List<int> list = new List<int>();
+			for (int i = 0; i < 10; i++)
+			{
+				List<int> list2 = new List<int>();
+				int num2 = num;
+				for (int j = 0; j < baseItems.Count; j++)
+				{
+					num2 += baseItems[j].EffectiveRuntimeSeconds;
+					if (num2 >= 3600)
+					{
+						list2.Add(j);
+						num2 = 0;
+					}
+				}
+				int num3;
+				if (list2.Count > 0)
+				{
+					num3 = 0;
+					for (int k = list2[list2.Count - 1] + 1; k < baseItems.Count; k++)
+					{
+						num3 += baseItems[k].EffectiveRuntimeSeconds;
+					}
+				}
+				else
+				{
+					num3 = 0;
+					foreach (GuideItem baseItem in baseItems)
+					{
+						num3 += baseItem.EffectiveRuntimeSeconds;
+					}
+				}
+				list = list2;
+				if (num3 == num)
+				{
+					break;
+				}
+				num = num3;
+			}
+			if (list.Count >= 2)
+			{
+				int num4 = 0;
+				for (int l = 0; l <= list[0]; l++)
+				{
+					num4 += baseItems[l].EffectiveRuntimeSeconds;
+				}
+				int num5 = 0;
+				List<int> list3 = list;
+				for (int m = list3[list3.Count - 1] + 1; m < baseItems.Count; m++)
+				{
+					num5 += baseItems[m].EffectiveRuntimeSeconds;
+				}
+				if (num5 + num4 < 3600)
+				{
+					list = list.Skip(1).ToList();
+				}
+			}
+			return new HashSet<int>(list);
+		}
 
-                chosen = breaks;
-                if (tail == startElapsed)
-                {
-                    break;
-                }
+		public static List<GuideItem> BuildEffectiveItems(IReadOnlyList<GuideItem> orig, string channelSlug, IReadOnlyList<BreakSpot> shortPool, IReadOnlyList<BreakSpot> fullPool)
+		{
+			if (orig.Count == 0)
+			{
+				return new List<GuideItem>();
+			}
+			List<GuideItem> list = new List<GuideItem>();
+			int num = 0;
+			while (num < 7200)
+			{
+				foreach (GuideItem item in orig)
+				{
+					list.Add(item);
+					num += item.EffectiveRuntimeSeconds;
+				}
+			}
+			HashSet<int> hashSet = BreakBoundariesFor(list);
+			List<GuideItem> list2 = new List<GuideItem>();
+			for (int i = 0; i < list.Count; i++)
+			{
+				list2.Add(list[i]);
+				if (hashSet.Contains(i))
+				{
+					BreakSpot breakSpot = PickSpot(channelSlug, i, shortPool, fullPool);
+					if (breakSpot != null)
+					{
+						list2.Add(new GuideItem
+						{
+							Identifier = "adbreak-" + breakSpot.Identifier,
+							Title = "Commercial Break",
+							Year = breakSpot.Year,
+							RuntimeSeconds = breakSpot.RuntimeSeconds,
+							Description = breakSpot.Title,
+							Mp4Url = breakSpot.Mp4Url,
+							PosterUrl = breakSpot.PosterUrl,
+							Tier = "pd",
+							IsCommercialBreak = true
+						});
+					}
+				}
+			}
+			return list2;
+		}
+	}
 
-                startElapsed = tail;
-            }
+	public static readonly DateTimeOffset Anchor = new DateTimeOffset(2026, 11, 8, 0, 0, 0, TimeSpan.Zero);
 
-            if (chosen.Count >= 2)
-            {
-                var firstOffset = 0;
-                for (var i = 0; i <= chosen[0]; i++)
-                {
-                    firstOffset += baseItems[i].EffectiveRuntimeSeconds;
-                }
+	public const int DefaultRuntimeSeconds = 1800;
 
-                var tail = 0;
-                for (var i = chosen[^1] + 1; i < baseItems.Count; i++)
-                {
-                    tail += baseItems[i].EffectiveRuntimeSeconds;
-                }
+	public static ScheduledProgramme ProgramAt(IReadOnlyList<GuideItem> items, DateTimeOffset time)
+	{
+		if (items.Count == 0)
+		{
+			throw new ArgumentException("A channel needs at least one item to schedule.", "items");
+		}
+		long num = 0L;
+		foreach (GuideItem item in items)
+		{
+			num += (long)item.EffectiveRuntimeSeconds * 1000L;
+		}
+		long num2 = (long)((time - Anchor).TotalMilliseconds % (double)num);
+		if (num2 < 0)
+		{
+			num2 += num;
+		}
+		for (int i = 0; i < items.Count; i++)
+		{
+			long num3 = (long)items[i].EffectiveRuntimeSeconds * 1000L;
+			if (num2 < num3)
+			{
+				DateTimeOffset dateTimeOffset = time - TimeSpan.FromMilliseconds(num2);
+				return new ScheduledProgramme
+				{
+					Item = items[i],
+					Index = i,
+					Start = dateTimeOffset,
+					Stop = dateTimeOffset + TimeSpan.FromMilliseconds(num3),
+					Offset = TimeSpan.FromMilliseconds(num2)
+				};
+			}
+			num2 -= num3;
+		}
+		return new ScheduledProgramme
+		{
+			Item = items[0],
+			Index = 0,
+			Start = time,
+			Stop = time + TimeSpan.FromSeconds(items[0].EffectiveRuntimeSeconds),
+			Offset = TimeSpan.Zero
+		};
+	}
 
-                if (tail + firstOffset < MinGapSeconds)
-                {
-                    chosen = chosen.Skip(1).ToList();
-                }
-            }
+	public static List<ScheduledProgramme> ScheduleFrom(IReadOnlyList<GuideItem> items, DateTimeOffset from, double hours)
+	{
+		DateTimeOffset dateTimeOffset = from + TimeSpan.FromHours(hours);
+		ScheduledProgramme scheduledProgramme = ProgramAt(items, from);
+		List<ScheduledProgramme> list = new List<ScheduledProgramme>();
+		DateTimeOffset start = scheduledProgramme.Start;
+		int num = scheduledProgramme.Index;
+		while (start < dateTimeOffset)
+		{
+			GuideItem guideItem = items[num % items.Count];
+			TimeSpan timeSpan = TimeSpan.FromSeconds(guideItem.EffectiveRuntimeSeconds);
+			list.Add(new ScheduledProgramme
+			{
+				Item = guideItem,
+				Index = num % items.Count,
+				Start = start,
+				Stop = start + timeSpan,
+				Offset = ((start == scheduledProgramme.Start) ? scheduledProgramme.Offset : TimeSpan.Zero)
+			});
+			start += timeSpan;
+			num++;
+		}
+		return list;
+	}
 
-            return new HashSet<int>(chosen);
-        }
-
-        /// <summary>The channel's effective item list: the original items, repeated until they span at least two break gaps (a channel whose whole cycle is shorter than the gap would otherwise never earn a break), with one break spot interleaved after each qualifying boundary.</summary>
-        public static List<GuideItem> BuildEffectiveItems(IReadOnlyList<GuideItem> orig, string channelSlug, IReadOnlyList<BreakSpot> shortPool, IReadOnlyList<BreakSpot> fullPool)
-        {
-            if (orig.Count == 0)
-            {
-                return new List<GuideItem>();
-            }
-
-            var baseItems = new List<GuideItem>();
-            var baseSeconds = 0;
-            while (baseSeconds < MinGapSeconds * 2)
-            {
-                foreach (var item in orig)
-                {
-                    baseItems.Add(item);
-                    baseSeconds += item.EffectiveRuntimeSeconds;
-                }
-            }
-
-            var breaksAt = BreakBoundariesFor(baseItems);
-            var effective = new List<GuideItem>();
-            for (var i = 0; i < baseItems.Count; i++)
-            {
-                effective.Add(baseItems[i]);
-                if (!breaksAt.Contains(i))
-                {
-                    continue;
-                }
-
-                var spot = PickSpot(channelSlug, i, shortPool, fullPool);
-                if (spot is null)
-                {
-                    continue;
-                }
-
-                effective.Add(new GuideItem
-                {
-                    Identifier = "adbreak-" + spot.Identifier,
-                    Title = "Commercial Break",
-                    Year = spot.Year,
-                    RuntimeSeconds = spot.RuntimeSeconds,
-                    Description = spot.Title,
-                    Mp4Url = spot.Mp4Url,
-                    PosterUrl = spot.PosterUrl,
-                    Tier = "pd",
-                    IsCommercialBreak = true
-                });
-            }
-
-            return effective;
-        }
-    }
+	public static List<GuideItem> OrderItems(IReadOnlyList<GuideItem> items, bool oldestFirst)
+	{
+		List<GuideItem> list = new List<GuideItem>(items);
+		if (!oldestFirst)
+		{
+			return list;
+		}
+		list.Sort((GuideItem a, GuideItem b) =>
+		{
+			int num = a.Year ?? int.MaxValue;
+			int value = b.Year ?? int.MaxValue;
+			int num2 = num.CompareTo(value);
+			return (num2 == 0) ? string.Compare(a.Title, b.Title, StringComparison.Ordinal) : num2;
+		});
+		return list;
+	}
 }

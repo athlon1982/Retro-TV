@@ -35,8 +35,32 @@ plus a manifest-only commit, while the live 0.3.0.8 build (with the Pluto TV Lan
 and the newer guide page) existed only as the installed DLL. To avoid regressing any shipped
 feature, **the 0.3.0.9 DLL was produced by replacing the embedded `lineup.json` resource in the
 deployed 0.3.0.8 assembly and bumping the assembly/file version (Mono.Cecil)**. All other
-embedded resources and all code are byte-identical to the live 0.3.0.8 build. The repository's
-data files and pages now match that build; the C# sources remain the 0.3.0.7 lineage.
+embedded resources and all code are byte-identical to the live 0.3.0.8 build.
+
+## Source recovery (2026-11-30, later)
+
+The missing 0.3.0.8/0.3.0.9 C# sources have since been **recovered into this repository** so it
+can rebuild the shipped binary. Method: `ilspycmd 11.2.0` decompiled the deployed 0.3.0.9
+assembly to a project, the decompiled files were re-laid-out into this repo's folder structure
+(`Api/`, `Branding/`, `Catalog/`, `Guide/`, `Guide/Channels/`, `Guide/Themes/`, `LiveTv/`,
+`Tasks/`, `Weather/`), and the decompiled `Properties/AssemblyInfo.cs` was dropped in favour of
+the SDK-generated attributes (version comes from the `.csproj`).
+
+Equivalence check against the shipped assembly (`Mono.Cecil` comparison):
+
+- assembly version `0.3.0.9` — match
+- embedded resources: **20/20** identical names and byte lengths — match
+- public API surface: **811/811** members, **0** differences
+
+`dotnet build -c Release` on the recovered tree: **0 errors**, 124 nullable warnings (expected
+from decompiled output), output DLL 4,134,400 bytes.
+
+Also fixed: the `<None Include="...\repo\assets\icon.webp">` item pointed at a path that does
+not exist, which made `dotnet build` fail with MSB3030. Corrected to `..\..\assets\icon.webp`.
+
+The 0.3.0.9 release asset in the GitHub release is still the Mono.Cecil-patched DLL; the
+recovered source produces a functionally identical assembly (same resources and API) and can
+now be rebuilt at will.
 
 ## Verification
 

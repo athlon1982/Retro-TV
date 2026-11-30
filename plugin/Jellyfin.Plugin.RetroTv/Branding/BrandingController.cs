@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Reflection;
 using MediaBrowser.Common.Configuration;
+using MediaBrowser.Common.Plugins;
 using MediaBrowser.Model.Branding;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,132 +10,113 @@ using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.RetroTv.Branding;
 
-/// <summary>
-/// One-click theme apply for Jellyfin's own Live TV guide. The plugin's
-/// themes style its own guide page (/RetroTv/Guide), but Jellyfin's
-/// built-in guide only picks up styling from Dashboard &gt; General &gt;
-/// Custom CSS (Branding) — and without the channel-name fix in that CSS
-/// the built-in guide shows no channel names at all. This endpoint writes
-/// the active theme's CSS into Branding for the admin, so a new user
-/// never has to copy-paste CSS by hand. It preserves any CSS already in
-/// Branding (only a previous Retro TV block is replaced), and it takes
-/// effect on next page load with no restart. Admin only.
-/// </summary>
 [ApiController]
 [Route("RetroTv/Branding")]
 [Authorize(Policy = "RequiresElevation")]
 public class BrandingController : ControllerBase
 {
-    /// <summary>Start of the block this plugin manages inside Branding CustomCss.</summary>
-    private const string StartMarker = "/* Retro TV theme:";
+	private const string StartMarker = "/* Retro TV theme:";
 
-    /// <summary>End of the block this plugin manages inside Branding CustomCss.</summary>
-    private const string EndMarker = "/* end Retro TV theme */";
+	private const string EndMarker = "/* end Retro TV theme */";
 
-    private readonly ILogger<BrandingController> _logger;
-    private readonly IConfigurationManager _configManager;
+	private readonly ILogger<BrandingController> _logger;
 
-    public BrandingController(ILogger<BrandingController> logger, IConfigurationManager configManager)
-    {
-        _logger = logger;
-        _configManager = configManager;
-    }
+	private readonly IConfigurationManager _configManager;
 
-    /// <summary>Apply a theme's branding CSS to Jellyfin's Custom CSS. ?theme=&lt;id&gt; picks the theme (default: the saved active theme).</summary>
-    [HttpPost("ApplyTheme")]
-    public ActionResult<object> ApplyTheme([FromQuery] string? theme = null)
-    {
-        var themeId = (theme ?? Plugin.Instance?.Configuration.ActiveGuideTheme ?? "woodgrain-78")
-            .Trim().ToLowerInvariant();
-        var css = LoadBrandingCss(themeId);
-        if (css is null)
-        {
-            return NotFound(new { error = $"No branding CSS for theme '{themeId}'." });
-        }
+	public BrandingController(ILogger<BrandingController> logger, IConfigurationManager configManager)
+	{
+		_logger = logger;
+		_configManager = configManager;
+	}
 
-        var branding = (BrandingOptions)_configManager.GetConfiguration("branding");
-        var before = branding.CustomCss ?? string.Empty;
-        var stripped = StripRetroTvBlock(before);
-        var replacedPrevious = stripped.Length != before.Length;
-        var preservedExistingCss = stripped.Trim().Length > 0;
+	[HttpPost("ApplyTheme")]
+	public ActionResult<object> ApplyTheme([FromQuery] string? theme = null)
+	{
+		//IL_006a: Unknown result type (might be due to invalid IL or missing references)
+		//IL_0070: Expected Obj, but got Unknown
+		string text = (theme ?? ((BasePlugin<PluginConfiguration>)(object)Plugin.Instance)?.Configuration.ActiveGuideTheme ?? "woodgrain-78").Trim().ToLowerInvariant();
+		string text2 = LoadBrandingCss(text);
+		if (text2 == null)
+		{
+			return NotFound(new
+			{
+				error = "No branding CSS for theme '" + text + "'."
+			});
+		}
+		BrandingOptions val = (BrandingOptions)_configManager.GetConfiguration("branding");
+		string text3 = val.CustomCss ?? string.Empty;
+		string text4 = StripRetroTvBlock(text3);
+		bool flag = text4.Length != text3.Length;
+		bool flag2 = text4.Trim().Length > 0;
+		string text5 = $"{"/* Retro TV theme:"} {text} — applied by the Retro TV plugin. Delete this block to remove the theme. */\n{text2}\n{"/* end Retro TV theme */"}";
+		val.CustomCss = (flag2 ? (text4.TrimEnd() + "\n\n") : string.Empty) + text5 + "\n";
+		_configManager.SaveConfiguration("branding", (object)val);
+		_logger.LogInformation("[RetroTv] Applied branding theme {Theme} (replaced previous: {Replaced}, preserved other CSS: {Preserved}).", text, flag, flag2);
+		return Ok(new
+		{
+			applied = true,
+			theme = text,
+			customCssLength = val.CustomCss.Length,
+			replacedPrevious = flag,
+			preservedExistingCss = flag2
+		});
+	}
 
-        var block = $"{StartMarker} {themeId} — applied by the Retro TV plugin. Delete this block to remove the theme. */\n{css}\n{EndMarker}";
-        branding.CustomCss = (preservedExistingCss ? stripped.TrimEnd() + "\n\n" : string.Empty) + block + "\n";
-        _configManager.SaveConfiguration("branding", branding);
+	[HttpGet("Status")]
+	public ActionResult<object> Status()
+	{
+		//IL_0010: Unknown result type (might be due to invalid IL or missing references)
+		string text = ((BrandingOptions)_configManager.GetConfiguration("branding")).CustomCss ?? string.Empty;
+		string text2 = ExtractThemeId(text);
+		return Ok(new
+		{
+			hasRetroTvTheme = (text2 != null),
+			theme = (text2 ?? string.Empty),
+			customCssLength = text.Length
+		});
+	}
 
-        _logger.LogInformation("[RetroTv] Applied branding theme {Theme} (replaced previous: {Replaced}, preserved other CSS: {Preserved}).", themeId, replacedPrevious, preservedExistingCss);
-        return Ok(new
-        {
-            applied = true,
-            theme = themeId,
-            customCssLength = branding.CustomCss.Length,
-            replacedPrevious,
-            preservedExistingCss
-        });
-    }
+	private static string? LoadBrandingCss(string themeId)
+	{
+		Assembly executingAssembly = Assembly.GetExecutingAssembly();
+		string name = "Jellyfin.Plugin.RetroTv.Guide.Themes.Branding.retro-tv-livetv-" + themeId + ".css";
+		using Stream stream = executingAssembly.GetManifestResourceStream(name);
+		if (stream == null)
+		{
+			return null;
+		}
+		using StreamReader streamReader = new StreamReader(stream);
+		return streamReader.ReadToEnd();
+	}
 
-    /// <summary>Whether Branding currently carries a Retro TV theme block, and which theme it is.</summary>
-    [HttpGet("Status")]
-    public ActionResult<object> Status()
-    {
-        var branding = (BrandingOptions)_configManager.GetConfiguration("branding");
-        var css = branding.CustomCss ?? string.Empty;
-        var theme = ExtractThemeId(css);
-        return Ok(new
-        {
-            hasRetroTvTheme = theme is not null,
-            theme = theme ?? string.Empty,
-            customCssLength = css.Length
-        });
-    }
+	private static string StripRetroTvBlock(string css)
+	{
+		int num = css.IndexOf("/* Retro TV theme:", StringComparison.Ordinal);
+		if (num < 0)
+		{
+			return css;
+		}
+		int num2 = css.IndexOf("/* end Retro TV theme */", num, StringComparison.Ordinal);
+		if (num2 < 0)
+		{
+			return css;
+		}
+		return css.Remove(num, num2 + "/* end Retro TV theme */".Length - num);
+	}
 
-    private static string? LoadBrandingCss(string themeId)
-    {
-        var assembly = Assembly.GetExecutingAssembly();
-        var resourceName = $"Jellyfin.Plugin.RetroTv.Guide.Themes.Branding.retro-tv-livetv-{themeId}.css";
-        using var stream = assembly.GetManifestResourceStream(resourceName);
-        if (stream is null)
-        {
-            return null;
-        }
-
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
-
-    private static string StripRetroTvBlock(string css)
-    {
-        var start = css.IndexOf(StartMarker, StringComparison.Ordinal);
-        if (start < 0)
-        {
-            return css;
-        }
-
-        var end = css.IndexOf(EndMarker, start, StringComparison.Ordinal);
-        if (end < 0)
-        {
-            return css;
-        }
-
-        return css.Remove(start, end + EndMarker.Length - start);
-    }
-
-    private static string? ExtractThemeId(string css)
-    {
-        var start = css.IndexOf(StartMarker, StringComparison.Ordinal);
-        if (start < 0)
-        {
-            return null;
-        }
-
-        var after = css.Substring(start + StartMarker.Length).TrimStart();
-        // Theme ids contain hyphens (woodgrain-78), so only whitespace ends the id.
-        var end = after.IndexOfAny(new[] { ' ', '\n', '\r', '\t' });
-        if (end <= 0)
-        {
-            return null;
-        }
-
-        return after.Substring(0, end).Trim();
-    }
+	private static string? ExtractThemeId(string css)
+	{
+		int num = css.IndexOf("/* Retro TV theme:", StringComparison.Ordinal);
+		if (num < 0)
+		{
+			return null;
+		}
+		string text = css.Substring(num + "/* Retro TV theme:".Length).TrimStart();
+		int num2 = text.IndexOfAny(new char[4] { ' ', '\n', '\r', '\t' });
+		if (num2 <= 0)
+		{
+			return null;
+		}
+		return text.Substring(0, num2).Trim();
+	}
 }

@@ -11,248 +11,284 @@ using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.RetroTv.Catalog;
 
-/// <summary>
-/// Internet Archive client — advancedsearch + metadata + file download.
-/// Port of the IAClient in src/catalog_builder.mjs. Reads only, no key, no
-/// account. Polite by construction: ~1 request/second (configurable),
-/// exponential back-off on 429/503, descriptive User-Agent on every request.
-/// All methods honor the caller's CancellationToken.
-/// </summary>
 public class InternetArchiveClient
 {
-    public const string BaseUrl = "https://archive.org";
+	public class IaSearchResponse
+	{
+		[JsonPropertyName("response")]
+		public IaSearchResponseBody? Response { get; set; }
+	}
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
+	public class IaSearchResponseBody
+	{
+		[JsonPropertyName("numFound")]
+		public int NumFound { get; set; }
 
-    private readonly HttpClient _http;
-    private readonly ILogger<InternetArchiveClient> _logger;
-    private readonly SemaphoreSlim _throttleLock = new(1, 1);
-    private DateTimeOffset _lastRequestAt = DateTimeOffset.MinValue;
+		[JsonPropertyName("docs")]
+		public List<IaSearchDoc> Docs { get; set; } = new List<IaSearchDoc>();
+	}
 
-    public InternetArchiveClient(HttpClient http, ILogger<InternetArchiveClient> logger)
-    {
-        _http = http;
-        _logger = logger;
-    }
+	public class IaSearchDoc
+	{
+		[JsonPropertyName("identifier")]
+		public string Identifier { get; set; } = string.Empty;
 
-    /// <summary>Minimum gap between requests, from config (requests/second).</summary>
-    public double RequestsPerSecond { get; set; } = 1;
+		[JsonPropertyName("title")]
+		public JsonElement Title { get; set; }
+	}
 
-    /// <summary>User-Agent sent on every request (set from config).</summary>
-    public string UserAgent { get; set; } = "RetroTV/0.1 (personal Jellyfin project)";
+	public class IaMetadataResponse
+	{
+		[JsonPropertyName("metadata")]
+		public IaMetadata? Metadata { get; set; }
 
-    private async Task ThrottleAsync(CancellationToken cancellationToken)
-    {
-        var minGap = TimeSpan.FromMilliseconds(Math.Ceiling(1000.0 / Math.Max(0.1, RequestsPerSecond)));
-        await _throttleLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            var wait = minGap - (DateTimeOffset.UtcNow - _lastRequestAt);
-            if (wait > TimeSpan.Zero)
-            {
-                await Task.Delay(wait, cancellationToken).ConfigureAwait(false);
-            }
+		[JsonPropertyName("files")]
+		public List<IaFile> Files { get; set; } = new List<IaFile>();
+	}
 
-            _lastRequestAt = DateTimeOffset.UtcNow;
-        }
-        finally
-        {
-            _throttleLock.Release();
-        }
-    }
+	public class IaMetadata
+	{
+		[JsonPropertyName("identifier")]
+		public string? Identifier { get; set; }
 
-    private async Task<HttpResponseMessage> SendAsync(string url, CancellationToken cancellationToken, int tries = 5)
-    {
-        for (var attempt = 0; attempt < tries; attempt++)
-        {
-            await ThrottleAsync(cancellationToken).ConfigureAwait(false);
-            HttpResponseMessage res;
-            try
-            {
-                using var req = new HttpRequestMessage(HttpMethod.Get, url);
-                req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
-                res = await _http.SendAsync(req, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (attempt < tries - 1 && ex is not OperationCanceledException)
-            {
-                _logger.LogWarning("[RetroTv] IA request failed ({Message}); retry {Attempt}/{Tries}", ex.Message, attempt + 1, tries);
-                await Task.Delay(TimeSpan.FromSeconds(2 * Math.Pow(2, attempt)), cancellationToken).ConfigureAwait(false);
-                continue;
-            }
+		[JsonPropertyName("title")]
+		public JsonElement Title { get; set; }
 
-            if (res.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
-            {
-                var retryAfter = res.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(2 * Math.Pow(2, attempt));
-                _logger.LogInformation("[RetroTv] IA rate-limited ({Status}); waiting {Seconds}s", (int)res.StatusCode, Math.Round(retryAfter.TotalSeconds));
-                res.Dispose();
-                await Task.Delay(retryAfter, cancellationToken).ConfigureAwait(false);
-                continue;
-            }
+		[JsonPropertyName("year")]
+		public JsonElement Year { get; set; }
 
-            if (!res.IsSuccessStatusCode)
-            {
-                var body = string.Empty;
-                try
-                {
-                    body = await res.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-                }
-                catch
-                {
-                    // Best effort only; the status is the error.
-                }
+		[JsonPropertyName("runtime")]
+		public JsonElement Runtime { get; set; }
 
-                res.Dispose();
-                throw new HttpRequestException($"IA HTTP {(int)res.StatusCode} for {url} {body}");
-            }
+		[JsonPropertyName("description")]
+		public JsonElement Description { get; set; }
 
-            return res;
-        }
+		[JsonPropertyName("licenseurl")]
+		public JsonElement LicenseUrl { get; set; }
 
-        throw new HttpRequestException($"IA request failed after {tries} tries: {url}");
-    }
+		[JsonPropertyName("collection")]
+		public JsonElement Collection { get; set; }
+	}
 
-    /// <summary>Advanced Search: returns (docs, numFound). Deep paging is capped at ~10k by IA — the builder uses the Scrape API for full bulk enumeration in a later slice.</summary>
-    public async Task<(List<IaSearchDoc> Docs, int NumFound)> SearchAsync(string query, int rows, int page, CancellationToken cancellationToken)
-    {
-        var url = $"{BaseUrl}/advancedsearch.php?q={Uri.EscapeDataString(query)}&fl%5B%5D=identifier&fl%5B%5D=title&rows={rows}&page={page}&output=json";
-        using var res = await SendAsync(url, cancellationToken).ConfigureAwait(false);
-        var json = await res.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        var data = JsonSerializer.Deserialize<IaSearchResponse>(json, JsonOptions);
-        return (data?.Response?.Docs ?? new List<IaSearchDoc>(), data?.Response?.NumFound ?? 0);
-    }
+	public class IaFile
+	{
+		[JsonPropertyName("name")]
+		public string Name { get; set; } = string.Empty;
 
-    /// <summary>Full metadata record for one identifier (metadata + files list).</summary>
-    public async Task<IaMetadataResponse> MetadataAsync(string identifier, CancellationToken cancellationToken)
-    {
-        var url = $"{BaseUrl}/metadata/{Uri.EscapeDataString(identifier)}";
-        using var res = await SendAsync(url, cancellationToken).ConfigureAwait(false);
-        var json = await res.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        var data = JsonSerializer.Deserialize<IaMetadataResponse>(json, JsonOptions)
-                   ?? throw new InvalidOperationException($"No metadata for {identifier}");
-        if (data.Metadata is null)
-        {
-            throw new InvalidOperationException($"No metadata for {identifier}");
-        }
+		[JsonPropertyName("format")]
+		public string? Format { get; set; }
 
-        return data;
-    }
+		[JsonPropertyName("source")]
+		public string? Source { get; set; }
 
-    /// <summary>Download one file's bytes (posters). Same throttling and back-off as everything else.</summary>
-    public async Task<byte[]> DownloadBytesAsync(string url, CancellationToken cancellationToken)
-    {
-        using var res = await SendAsync(url, cancellationToken).ConfigureAwait(false);
-        return await res.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
-    }
+		[JsonPropertyName("length")]
+		[JsonConverter(typeof(LenientNullableDoubleConverter))]
+		public double? Length { get; set; }
+	}
 
-    // ---- Minimal IA response shapes (only the fields the builder uses) ----
+	public sealed class LenientNullableDoubleConverter : JsonConverter<double?>
+	{
+		public override double? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+		{
+			double result;
+			return reader.TokenType switch
+			{
+				JsonTokenType.Number => reader.GetDouble(), 
+				JsonTokenType.String => double.TryParse(reader.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out result) ? new double?(result) : ((double?)null), 
+				JsonTokenType.Null => null, 
+				_ => null, 
+			};
+		}
 
-    public class IaSearchResponse
-    {
-        [JsonPropertyName("response")]
-        public IaSearchResponseBody? Response { get; set; }
-    }
+		public override void Write(Utf8JsonWriter writer, double? value, JsonSerializerOptions options)
+		{
+			if (value.HasValue)
+			{
+				writer.WriteNumberValue(value.Value);
+			}
+			else
+			{
+				writer.WriteNullValue();
+			}
+		}
+	}
 
-    public class IaSearchResponseBody
-    {
-        [JsonPropertyName("numFound")]
-        public int NumFound { get; set; }
+	public const string BaseUrl = "https://archive.org";
 
-        [JsonPropertyName("docs")]
-        public List<IaSearchDoc> Docs { get; set; } = new();
-    }
+	private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
+	{
+		PropertyNameCaseInsensitive = true
+	};
 
-    public class IaSearchDoc
-    {
-        [JsonPropertyName("identifier")]
-        public string Identifier { get; set; } = string.Empty;
+	private readonly HttpClient _http;
 
-        [JsonPropertyName("title")]
-        public string? Title { get; set; }
-    }
+	private readonly ILogger<InternetArchiveClient> _logger;
 
-    public class IaMetadataResponse
-    {
-        [JsonPropertyName("metadata")]
-        public IaMetadata? Metadata { get; set; }
+	private readonly SemaphoreSlim _throttleLock = new SemaphoreSlim(1, 1);
 
-        [JsonPropertyName("files")]
-        public List<IaFile> Files { get; set; } = new();
-    }
+	private DateTimeOffset _lastRequestAt = DateTimeOffset.MinValue;
 
-    public class IaMetadata
-    {
-        [JsonPropertyName("identifier")]
-        public string? Identifier { get; set; }
+	private const int MaxSafeQueryLength = 1800;
 
-        [JsonPropertyName("title")]
-        public JsonElement Title { get; set; }
+	public double RequestsPerSecond { get; set; } = 1.0;
 
-        [JsonPropertyName("year")]
-        public JsonElement Year { get; set; }
+	public string UserAgent { get; set; } = "RetroTV/0.1 (personal Jellyfin project)";
 
-        [JsonPropertyName("runtime")]
-        public JsonElement Runtime { get; set; }
+	public InternetArchiveClient(HttpClient http, ILogger<InternetArchiveClient> logger)
+	{
+		_http = http;
+		_logger = logger;
+	}
 
-        [JsonPropertyName("description")]
-        public JsonElement Description { get; set; }
+	private async Task ThrottleAsync(CancellationToken cancellationToken)
+	{
+		TimeSpan minGap = TimeSpan.FromMilliseconds(Math.Ceiling(1000.0 / Math.Max(0.1, RequestsPerSecond)));
+		await _throttleLock.WaitAsync(cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+		try
+		{
+			TimeSpan timeSpan = minGap - (DateTimeOffset.UtcNow - _lastRequestAt);
+			if (timeSpan > TimeSpan.Zero)
+			{
+				await Task.Delay(timeSpan, cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+			}
+			_lastRequestAt = DateTimeOffset.UtcNow;
+		}
+		finally
+		{
+			_throttleLock.Release();
+		}
+	}
 
-        [JsonPropertyName("licenseurl")]
-        public JsonElement LicenseUrl { get; set; }
+	private async Task<HttpResponseMessage> SendAsync(string url, CancellationToken cancellationToken, int tries = 5)
+	{
+		for (int attempt = 0; attempt < tries; attempt++)
+		{
+			await ThrottleAsync(cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+			HttpResponseMessage res;
+			try
+			{
+				using HttpRequestMessage req = new HttpRequestMessage(HttpMethod.Get, url);
+				req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
+				res = await _http.SendAsync(req, cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+			}
+			catch (Exception ex) when (attempt < tries - 1 && !(ex is OperationCanceledException))
+			{
+				_logger.LogWarning("[RetroTv] IA request failed ({Message}); retry {Attempt}/{Tries}", ex.Message, attempt + 1, tries);
+				await Task.Delay(TimeSpan.FromSeconds(2.0 * Math.Pow(2.0, attempt)), cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+				continue;
+			}
+			HttpStatusCode statusCode = res.StatusCode;
+			if ((statusCode == HttpStatusCode.TooManyRequests || statusCode == HttpStatusCode.ServiceUnavailable) ? true : false)
+			{
+				TimeSpan delay = res.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(2.0 * Math.Pow(2.0, attempt));
+				_logger.LogInformation("[RetroTv] IA rate-limited ({Status}); waiting {Seconds}s", (int)res.StatusCode, Math.Round(delay.TotalSeconds));
+				res.Dispose();
+				await Task.Delay(delay, cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+				continue;
+			}
+			if (!res.IsSuccessStatusCode)
+			{
+				string body = string.Empty;
+				try
+				{
+					body = await res.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+				}
+				catch
+				{
+				}
+				res.Dispose();
+				throw new HttpRequestException($"IA HTTP {(int)res.StatusCode} for {url} {body}");
+			}
+			return res;
+		}
+		throw new HttpRequestException($"IA request failed after {tries} tries: {url}");
+	}
 
-        [JsonPropertyName("collection")]
-        public JsonElement Collection { get; set; }
-    }
+	public async Task<(List<IaSearchDoc> Docs, int NumFound)> SearchAsync(string query, int rows, int page, CancellationToken cancellationToken)
+	{
+		List<(string, int)> list = ((page == 0) ? SplitIdentifierQuery(query) : null);
+		if (list == null)
+		{
+			return await SearchOnceAsync(query, rows, page, cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+		}
+		_logger.LogInformation("[RetroTv] Identifier list too long for one IA search ({Length} chars); split into {Count} chunks", query.Length, list.Count);
+		List<IaSearchDoc> allDocs = new List<IaSearchDoc>();
+		int total = 0;
+		foreach (var (query2, val) in list)
+		{
+			var (collection, num) = await SearchOnceAsync(query2, Math.Max(rows, val), 0, cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+			allDocs.AddRange(collection);
+			total += num;
+		}
+		if (allDocs.Count > rows)
+		{
+			allDocs.RemoveRange(rows, allDocs.Count - rows);
+		}
+		return (Docs: allDocs, NumFound: total);
+	}
 
-    public class IaFile
-    {
-        [JsonPropertyName("name")]
-        public string Name { get; set; } = string.Empty;
+	private async Task<(List<IaSearchDoc> Docs, int NumFound)> SearchOnceAsync(string query, int rows, int page, CancellationToken cancellationToken)
+	{
+		string url = $"{"https://archive.org"}/advancedsearch.php?q={Uri.EscapeDataString(query)}&fl%5B%5D=identifier&fl%5B%5D=title&rows={rows}&page={page}&output=json";
+		using HttpResponseMessage res = await SendAsync(url, cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+		IaSearchResponse iaSearchResponse = JsonSerializer.Deserialize<IaSearchResponse>(await res.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(continueOnCapturedContext: false), JsonOptions);
+		return (Docs: iaSearchResponse?.Response?.Docs ?? new List<IaSearchDoc>(), NumFound: (iaSearchResponse?.Response?.NumFound).GetValueOrDefault());
+	}
 
-        [JsonPropertyName("format")]
-        public string? Format { get; set; }
+	private static List<(string Query, int IdCount)>? SplitIdentifierQuery(string query)
+	{
+		if (query.Length <= 1800 || !query.StartsWith("identifier:(", StringComparison.Ordinal) || !query.EndsWith(")", StringComparison.Ordinal))
+		{
+			return null;
+		}
+		string[] array = query.Substring("identifier:(".Length, query.Length - "identifier:(".Length - 1).Split(new string[1] { " OR " }, StringSplitOptions.None);
+		if (array.Length < 2)
+		{
+			return null;
+		}
+		List<(string, int)> list = new List<(string, int)>();
+		List<string> list2 = new List<string>();
+		int num = "identifier:(".Length + 1;
+		string[] array2 = array;
+		foreach (string text in array2)
+		{
+			int num2 = text.Length + ((list2.Count > 0) ? 4 : 0);
+			if (list2.Count > 0 && num + num2 > 1800)
+			{
+				list.Add(("identifier:(" + string.Join(" OR ", list2) + ")", list2.Count));
+				list2 = new List<string>();
+				num = "identifier:(".Length + 1;
+				num2 = text.Length;
+			}
+			list2.Add(text);
+			num += num2;
+		}
+		if (list2.Count > 0)
+		{
+			list.Add(("identifier:(" + string.Join(" OR ", list2) + ")", list2.Count));
+		}
+		if (list.Count <= 1)
+		{
+			return null;
+		}
+		return list;
+	}
 
-        [JsonPropertyName("source")]
-        public string? Source { get; set; }
+	public async Task<IaMetadataResponse> MetadataAsync(string identifier, CancellationToken cancellationToken)
+	{
+		string url = "https://archive.org/metadata/" + Uri.EscapeDataString(identifier);
+		using HttpResponseMessage res = await SendAsync(url, cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+		IaMetadataResponse? iaMetadataResponse = JsonSerializer.Deserialize<IaMetadataResponse>(await res.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(continueOnCapturedContext: false), JsonOptions) ?? throw new InvalidOperationException("No metadata for " + identifier);
+		if (iaMetadataResponse.Metadata == null)
+		{
+			throw new InvalidOperationException("No metadata for " + identifier);
+		}
+		return iaMetadataResponse;
+	}
 
-        [JsonPropertyName("length")]
-        [JsonConverter(typeof(LenientNullableDoubleConverter))]
-        public double? Length { get; set; }
-    }
-
-    /// <summary>
-    /// Reads a nullable double from a JSON number OR a numeric string.
-    /// The IA metadata API returns file "length" as a string for many items
-    /// (e.g. "length": "1234.5"); a plain double? property throws on those
-    /// and the whole item is skipped. This keeps the port as forgiving as
-    /// the Node builder (JSON.parse is untyped). Non-numeric values read
-    /// as null (unknown), never as an exception.
-    /// </summary>
-    public sealed class LenientNullableDoubleConverter : JsonConverter<double?>
-    {
-        public override double? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-        {
-            return reader.TokenType switch
-            {
-                JsonTokenType.Number => reader.GetDouble(),
-                JsonTokenType.String => double.TryParse(reader.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null,
-                JsonTokenType.Null => null,
-                _ => null
-            };
-        }
-
-        public override void Write(Utf8JsonWriter writer, double? value, JsonSerializerOptions options)
-        {
-            if (value.HasValue)
-            {
-                writer.WriteNumberValue(value.Value);
-            }
-            else
-            {
-                writer.WriteNullValue();
-            }
-        }
-    }
+	public async Task<byte[]> DownloadBytesAsync(string url, CancellationToken cancellationToken)
+	{
+		using HttpResponseMessage res = await SendAsync(url, cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+		return await res.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+	}
 }
