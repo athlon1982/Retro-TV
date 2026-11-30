@@ -780,15 +780,6 @@
     "enabled": true
   },
   {
-    "number": 69,
-    "name": "Holiday TV",
-    "slug": "holiday-tv",
-    "group": "Holiday & seasonal",
-    "folder": "Holiday TV",
-    "tier": "pd",
-    "enabled": true
-  },
-  {
     "number": 83,
     "name": "Haunted Drive-In",
     "slug": "haunted-drive-in",
@@ -1681,6 +1672,880 @@
     "slug": "the-bridge",
     "group": "Drama, mystery & sci-fi",
     "folder": "The Bridge",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 225,
+    "name": "80s Saturday AM",
+    "slug": "80s-saturday-am",
+    "group": "Kids & cartoons",
+    "folder": "80s Saturday AM",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-80s-saturday-am - added 0.3.0.8."
+  },
+  {
+    "number": 226,
+    "name": "Puppet Playhouse",
+    "slug": "puppet-playhouse",
+    "group": "Kids & cartoons",
+    "folder": "Puppet Playhouse",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-mister-rogers - added 0.3.0.8."
+  },
+  {
+    "number": 227,
+    "name": "Trolley TV",
+    "slug": "trolley-tv",
+    "group": "Kids & cartoons",
+    "folder": "Trolley TV",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-sesame-street - added 0.3.0.8."
+  },
+  {
+    "number": 228,
+    "name": "Cereal Bowl Saturday",
+    "slug": "cereal-bowl-saturday",
+    "group": "Kids & cartoons",
+    "folder": "Cereal Bowl Saturday",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-saturday-morning - added 0.3.0.8."
+  },
+  {
+    "number": 229,
+    "name": "Seedling TV",
+    "slug": "seedling-tv",
+    "group": "Kids & cartoons",
+    "folder": "Seedling TV",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-kids-tv - added 0.3.0.8."
+  },
+  {
+    "number": 230,
+    "name": "Power Morphin'",
+    "slug": "power-morphin",
+    "group": "Kids & cartoons",
+    "folder": "Power Morphin'",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-cartoon-club - added 0.3.0.8."
+  },
+  {
+    "number": 231,
+    "name": "Acme Theater",
+    "slug": "acme-theater",
+    "group": "Kids & cartoons",
+    "folder": "Acme Theater",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-looney-tunes - added 0.3.0.8."
+  },
+  {
+    "number": 232,
+    "name": "The Laugh Track",
+    "slug": "the-laugh-track",
+    "group": "Sitcoms & classic TV",
+    "folder": "The Laugh Track",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-sitcom-tv - added 0.3.0.8."
+  },
+  {
+    "number": 233,
+    "name": "Rabbit Ears TV",
+    "slug": "rabbit-ears-tv",
+    "group": "Sitcoms & classic TV",
+    "folder": "Rabbit Ears TV",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-classic-tv - added 0.3.0.8."
+  },
+  {
+    "number": 234,
+    "name": "Primetime '85",
+    "slug": "primetime-85",
+    "group": "Sitcoms & classic TV",
+    "folder": "Primetime '85",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-primetime-tapes - added 0.3.0.8."
+  },
+  {
+    "number": 235,
+    "name": "Game Show Gold",
+    "slug": "game-show-gold",
+    "group": "Sitcoms & classic TV",
+    "folder": "Game Show Gold",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-game-shows - added 0.3.0.8."
+  },
+  {
+    "number": 236,
+    "name": "Sketch Comedy TV",
+    "slug": "sketch-comedy-tv",
+    "group": "Sitcoms & classic TV",
+    "folder": "Sketch Comedy TV",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-variety-show - added 0.3.0.8."
+  },
+  {
+    "number": 237,
+    "name": "Late Night Talk",
+    "slug": "late-night-talk",
+    "group": "Sitcoms & classic TV",
+    "folder": "Late Night Talk",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-talk-show - added 0.3.0.8."
+  },
+  {
+    "number": 238,
+    "name": "Action Night '84",
+    "slug": "action-night-84",
+    "group": "Action & adventure TV",
+    "folder": "Action Night '84",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-80s-action-tv - added 0.3.0.8."
+  },
+  {
+    "number": 239,
+    "name": "KITT TV",
+    "slug": "kitt-tv",
+    "group": "Action & adventure TV",
+    "folder": "KITT TV",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-knight-rider - added 0.3.0.8."
+  },
+  {
+    "number": 240,
+    "name": "Hazzard Roads",
+    "slug": "hazzard-roads",
+    "group": "Action & adventure TV",
+    "folder": "Hazzard Roads",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-dukes-of-hazzard - added 0.3.0.8."
+  },
+  {
+    "number": 241,
+    "name": "Badge & Siren",
+    "slug": "badge-siren",
+    "group": "Action & adventure TV",
+    "folder": "Badge & Siren",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-cops-cruises - added 0.3.0.8."
+  },
+  {
+    "number": 242,
+    "name": "Floating Door",
+    "slug": "floating-door",
+    "group": "Drama, mystery & sci-fi",
+    "folder": "Floating Door",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-twilight-zone - added 0.3.0.8."
+  },
+  {
+    "number": 243,
+    "name": "The Trenchcoat",
+    "slug": "the-trenchcoat",
+    "group": "Drama, mystery & sci-fi",
+    "folder": "The Trenchcoat",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-dragnet-crime - added 0.3.0.8."
+  },
+  {
+    "number": 244,
+    "name": "MTV Rewind",
+    "slug": "mtv-rewind",
+    "group": "Music",
+    "folder": "MTV Rewind",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-mtv-tapes - added 0.3.0.8."
+  },
+  {
+    "number": 245,
+    "name": "Silver Screen Classics",
+    "slug": "silver-screen-classics",
+    "group": "Movies",
+    "folder": "Silver Screen Classics",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-feature-presentation - added 0.3.0.8."
+  },
+  {
+    "number": 246,
+    "name": "Western Flicks",
+    "slug": "western-flicks",
+    "group": "Movies",
+    "folder": "Western Flicks",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-western-flicks - added 0.3.0.8."
+  },
+  {
+    "number": 247,
+    "name": "Shadow Hour",
+    "slug": "shadow-hour",
+    "group": "Movies",
+    "folder": "Shadow Hour",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-film-noir - added 0.3.0.8."
+  },
+  {
+    "number": 248,
+    "name": "Monster Matinee",
+    "slug": "monster-matinee",
+    "group": "Movies",
+    "folder": "Monster Matinee",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-creature-feature - added 0.3.0.8."
+  },
+  {
+    "number": 249,
+    "name": "Happy Trees",
+    "slug": "happy-trees",
+    "group": "Home, food & fitness",
+    "folder": "Happy Trees",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-do-it-yourself - added 0.3.0.8."
+  },
+  {
+    "number": 250,
+    "name": "Speed TV",
+    "slug": "speed-tv",
+    "group": "Sports",
+    "folder": "Speed TV",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-garage-tv - added 0.3.0.8."
+  },
+  {
+    "number": 251,
+    "name": "Ringside '93",
+    "slug": "ringside-93",
+    "group": "Sports",
+    "folder": "Ringside '93",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-wrestling - added 0.3.0.8."
+  },
+  {
+    "number": 252,
+    "name": "Action News",
+    "slug": "action-news",
+    "group": "News, nature & science",
+    "folder": "Action News",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-90s-news - added 0.3.0.8."
+  },
+  {
+    "number": 253,
+    "name": "Newsreel",
+    "slug": "newsreel",
+    "group": "News, nature & science",
+    "folder": "Newsreel",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-newsreel - added 0.3.0.8."
+  },
+  {
+    "number": 254,
+    "name": "Unpaid Programming",
+    "slug": "unpaid-programming",
+    "group": "Commercials, vaults & home video",
+    "folder": "Unpaid Programming",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-infomercials - added 0.3.0.8."
+  },
+  {
+    "number": 255,
+    "name": "Prelinger Vault",
+    "slug": "prelinger-vault",
+    "group": "Commercials, vaults & home video",
+    "folder": "Prelinger Vault",
+    "tier": "pd",
+    "enabled": true,
+    "notes": "BackWhen ia-prelinger-vault - added 0.3.0.8."
+  },
+  {
+    "number": 256,
+    "name": "Lanford TV",
+    "slug": "lanford-tv",
+    "group": "Sitcoms & classic TV",
+    "folder": "Lanford TV",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-lanford-tv - added 0.3.0.8."
+  },
+  {
+    "number": 257,
+    "name": "Cartoon Planet",
+    "slug": "cartoon-planet",
+    "group": "Kids & cartoons",
+    "folder": "Cartoon Planet",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-cartoon-planet - added 0.3.0.8."
+  },
+  {
+    "number": 258,
+    "name": "Hearth & Home",
+    "slug": "hearth-home",
+    "group": "Home, food & fitness",
+    "folder": "Hearth & Home",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-hearth-home - added 0.3.0.8."
+  },
+  {
+    "number": 259,
+    "name": "Video Soul",
+    "slug": "video-soul",
+    "group": "Music",
+    "folder": "Video Soul",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-video-soul - added 0.3.0.8."
+  },
+  {
+    "number": 260,
+    "name": "Newswire",
+    "slug": "newswire",
+    "group": "News, nature & science",
+    "folder": "Newswire",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-retro-newswire - added 0.3.0.8. Clips hosted on backwhen.stream (not archive.org); seed-only, no IA folder query."
+  },
+  {
+    "number": 261,
+    "name": "TV Land Sitcoms",
+    "slug": "tv-land-sitcoms",
+    "group": "Sitcoms & classic TV",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "plutoChannelId": "5c2d64ffbdf11b71587184b8",
+    "notes": "Pluto TV live channel - added 0.3.0.8. Live HLS passthrough, resolved from Pluto at watch time; no pool items, no catalog folder."
+  },
+  {
+    "number": 262,
+    "name": "Holiday TV",
+    "slug": "holiday-tv",
+    "group": "Holiday & seasonal",
+    "folder": "Holiday TV",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 263,
+    "name": "Slime Time TV",
+    "slug": "slime-time-tv",
+    "group": "Kids & cartoons",
+    "folder": "Slime Time TV",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 264,
+    "name": "Nightlight TV",
+    "slug": "nightlight-tv",
+    "group": "Kids & cartoons",
+    "folder": "Nightlight TV",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 265,
+    "name": "Double Trouble TV",
+    "slug": "double-trouble-tv",
+    "group": "Kids & cartoons",
+    "folder": "Double Trouble TV",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 266,
+    "name": "Castle Suite",
+    "slug": "castle-suite",
+    "group": "Kids & cartoons",
+    "folder": "Castle Suite",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 267,
+    "name": "Rainbow Books",
+    "slug": "rainbow-books",
+    "group": "Kids & cartoons",
+    "folder": "Rainbow Books",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 268,
+    "name": "Spinach Can TV",
+    "slug": "spinach-can-tv",
+    "group": "Kids & cartoons",
+    "folder": "Spinach Can TV",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 269,
+    "name": "Boop Vibes",
+    "slug": "boop-vibes",
+    "group": "Kids & cartoons",
+    "folder": "Boop Vibes",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 270,
+    "name": "Magic Bag TV",
+    "slug": "magic-bag-tv",
+    "group": "Kids & cartoons",
+    "folder": "Magic Bag TV",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 271,
+    "name": "Daily Planet Reels",
+    "slug": "daily-planet-reels",
+    "group": "Kids & cartoons",
+    "folder": "Daily Planet Reels",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 272,
+    "name": "TV Acres",
+    "slug": "tv-acres",
+    "group": "Sitcoms & classic TV",
+    "folder": "TV Acres",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 273,
+    "name": "Cliffhanger Hour",
+    "slug": "cliffhanger-hour",
+    "group": "Drama, mystery & sci-fi",
+    "folder": "Cliffhanger Hour",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 274,
+    "name": "Wealth & Ruin",
+    "slug": "wealth-ruin",
+    "group": "Drama, mystery & sci-fi",
+    "folder": "Wealth & Ruin",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 275,
+    "name": "Silhouette Suspense",
+    "slug": "silhouette-suspense",
+    "group": "Drama, mystery & sci-fi",
+    "folder": "Silhouette Suspense",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 276,
+    "name": "Ponderosa TV",
+    "slug": "ponderosa-tv",
+    "group": "Drama, mystery & sci-fi",
+    "folder": "Ponderosa TV",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 277,
+    "name": "Decades of Noise",
+    "slug": "decades-of-noise",
+    "group": "Music",
+    "folder": "Decades of Noise",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 278,
+    "name": "Nyuk Nyuk TV",
+    "slug": "nyuk-nyuk-tv",
+    "group": "Movies",
+    "folder": "Nyuk Nyuk TV",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 279,
+    "name": "Another Fine Mess",
+    "slug": "another-fine-mess",
+    "group": "Movies",
+    "folder": "Another Fine Mess",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 280,
+    "name": "Bowler & Cane",
+    "slug": "bowler-cane",
+    "group": "Movies",
+    "folder": "Bowler & Cane",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 281,
+    "name": "Port Charles TV",
+    "slug": "port-charles-tv",
+    "group": "Soap operas & novelas",
+    "folder": "Port Charles TV",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 282,
+    "name": "Pine Valley TV",
+    "slug": "pine-valley-tv",
+    "group": "Soap operas & novelas",
+    "folder": "Pine Valley TV",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 283,
+    "name": "Springfield Lantern",
+    "slug": "springfield-lantern",
+    "group": "Soap operas & novelas",
+    "folder": "Springfield Lantern",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 284,
+    "name": "Oakdale Hour",
+    "slug": "oakdale-hour",
+    "group": "Soap operas & novelas",
+    "folder": "Oakdale Hour",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 285,
+    "name": "00s Toon Vault",
+    "slug": "00s-toon-vault",
+    "group": "Kids & cartoons",
+    "folder": "00s Toon Vault",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 286,
+    "name": "Monticello Noir",
+    "slug": "monticello-noir",
+    "group": "Soap operas & novelas",
+    "folder": "Monticello Noir",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 287,
+    "name": "Collinwood Manor",
+    "slug": "collinwood-manor",
+    "group": "Soap operas & novelas",
+    "folder": "Collinwood Manor",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 288,
+    "name": "Workbench TV",
+    "slug": "workbench-tv",
+    "group": "Home, food & fitness",
+    "folder": "Workbench TV",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 289,
+    "name": "Renovation Row",
+    "slug": "renovation-row",
+    "group": "Home, food & fitness",
+    "folder": "Renovation Row",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 290,
+    "name": "Bon Appetit TV",
+    "slug": "bon-appetit-tv",
+    "group": "Home, food & fitness",
+    "folder": "Bon Appetit TV",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 291,
+    "name": "Torch & Podium",
+    "slug": "torch-podium",
+    "group": "Sports",
+    "folder": "Torch & Podium",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 292,
+    "name": "Frontline History",
+    "slug": "frontline-history",
+    "group": "News, nature & science",
+    "folder": "Frontline History",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 293,
+    "name": "Capitol Gavel",
+    "slug": "capitol-gavel",
+    "group": "News, nature & science",
+    "folder": "Capitol Gavel",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 294,
+    "name": "Mission Control",
+    "slug": "mission-control",
+    "group": "News, nature & science",
+    "folder": "Mission Control",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 295,
+    "name": "Weather Rewind",
+    "slug": "weather-rewind",
+    "group": "News, nature & science",
+    "folder": "Weather Rewind",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 296,
+    "name": "After-School Backpack",
+    "slug": "after-school-backpack",
+    "group": "Commercials, vaults & home video",
+    "folder": "After-School Backpack",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 297,
+    "name": "Holiday Fireplace",
+    "slug": "holiday-fireplace",
+    "group": "Holiday & seasonal",
+    "folder": "Holiday Fireplace",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 298,
+    "name": "Hourglass Sands",
+    "slug": "hourglass-sands",
+    "group": "Soap operas & novelas",
+    "folder": "Hourglass Sands",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 299,
+    "name": "Llanview Live",
+    "slug": "llanview-live",
+    "group": "Soap operas & novelas",
+    "folder": "Llanview Live",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 300,
+    "name": "Rubber Hose",
+    "slug": "rubber-hose",
+    "group": "Kids & cartoons",
+    "folder": "Rubber Hose",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 301,
+    "name": "Rocket Punch",
+    "slug": "rocket-punch",
+    "group": "Kids & cartoons",
+    "folder": "Rocket Punch",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 302,
+    "name": "Latchkey TV",
+    "slug": "latchkey-tv",
+    "group": "Kids & cartoons",
+    "folder": "Latchkey TV",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 303,
+    "name": "Kersplat",
+    "slug": "kersplat",
+    "group": "Kids & cartoons",
+    "folder": "Kersplat",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 304,
+    "name": "Late Nite Swimclub",
+    "slug": "late-nite-swimclub",
+    "group": "Kids & cartoons",
+    "folder": "Late Nite Swimclub",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 305,
+    "name": "Signpost",
+    "slug": "signpost",
+    "group": "Drama, mystery & sci-fi",
+    "folder": "Signpost",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 306,
+    "name": "Ray Gun",
+    "slug": "ray-gun",
+    "group": "Drama, mystery & sci-fi",
+    "folder": "Ray Gun",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 307,
+    "name": "Gumshoe",
+    "slug": "gumshoe",
+    "group": "Drama, mystery & sci-fi",
+    "folder": "Gumshoe",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 308,
+    "name": "It Came From",
+    "slug": "it-came-from",
+    "group": "Movies",
+    "folder": "It Came From",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 309,
+    "name": "Dusty Trails",
+    "slug": "dusty-trails",
+    "group": "Action & adventure TV",
+    "folder": "Dusty Trails",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 310,
+    "name": "Projector Room",
+    "slug": "projector-room",
+    "group": "News, nature & science",
+    "folder": "Projector Room",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 311,
+    "name": "Field Guide",
+    "slug": "field-guide",
+    "group": "News, nature & science",
+    "folder": "Field Guide",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 312,
+    "name": "Public Access",
+    "slug": "public-access",
+    "group": "Commercials, vaults & home video",
+    "folder": "Public Access",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 313,
+    "name": "Spot Check",
+    "slug": "spot-check",
+    "group": "Commercials, vaults & home video",
+    "folder": "Spot Check",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 314,
+    "name": "Off the Air",
+    "slug": "off-the-air",
+    "group": "Sitcoms & classic TV",
+    "folder": "Off the Air",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 315,
+    "name": "Radio-Active TV",
+    "slug": "radio-active-tv",
+    "group": "Music",
+    "folder": "Radio-Active TV",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 316,
+    "name": "Cartoon Xmas",
+    "slug": "cartoon-xmas",
+    "group": "Holiday & seasonal",
+    "folder": "Cartoon Xmas",
+    "tier": "user-uploaded",
+    "enabled": true
+  },
+  {
+    "number": 317,
+    "name": "Waltons Mountain",
+    "slug": "waltons-mountain",
+    "group": "Drama, mystery & sci-fi",
+    "folder": "Waltons Mountain",
     "tier": "user-uploaded",
     "enabled": true
   }

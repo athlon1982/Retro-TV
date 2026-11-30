@@ -38,7 +38,7 @@
                     <h2 style="margin-top: 0;">Getting started — do this first</h2>
                     <p class="fieldDescription">The plugin alone does not put channels in Live TV. Follow these three steps — everything else on this page is optional and the defaults already work.</p>
                     <ol>
-                        <li><b>Weather zip:</b> if the zip below is not your town, change it, press <b>Resolve zip</b>, check the place name, then press <b>Save</b> at the bottom. Until you do this the weather channel has no location.</li>
+                        <li><b>Weather area:</b> pick your town from the dropdown and press <b>Save</b> at the bottom. Until you pick one the weather defaults to Wallingford, VT. "Custom" uses the zip code instead.</li>
                         <li><b>Add the tuner:</b> in the Jellyfin dashboard go to <b>Live TV → TV Tuner → Add → M3U Tuner</b> and paste the first link below. Then add an <b>XMLTV guide provider</b> with the second link. <b>These two links are built from YOUR server's address — they are different on every install. Copy them from here, never from someone else's screenshot.</b></li>
                         <li><b>Refresh Channels first, then Refresh Guide</b> (Dashboard → Live TV). If you refresh the guide first it comes up blank.</li>
                         <li><b>Make Jellyfin's own guide match:</b> press <b>Apply this theme to Jellyfin's Live TV guide</b> next to the Guide theme below. One click writes the theme into Branding and keeps any CSS you already have. Without this, Jellyfin's guide shows no channel names.</li>
@@ -100,9 +100,30 @@
 
                 <h2>Weather channel</h2>
                 <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="selWeatherArea">Weather area (pick your town)</label>
+                    <select id="selWeatherArea" is="emby-select">
+                        <option value="">— Pick an area —</option>
+                        <option value="43.4736,-72.9832|Wallingford, VT|05773">Wallingford, VT</option>
+                        <option value="43.6106,-72.9726|Rutland, VT|05701">Rutland, VT</option>
+                        <option value="44.4759,-73.2121|Burlington, VT|05401">Burlington, VT</option>
+                        <option value="44.2601,-72.5754|Montpelier, VT|05602">Montpelier, VT</option>
+                        <option value="42.8781,-73.1968|Bennington, VT|05201">Bennington, VT</option>
+                        <option value="42.8509,-72.5579|Brattleboro, VT|05301">Brattleboro, VT</option>
+                        <option value="44.8107,-73.0838|St. Albans, VT|05478">St. Albans, VT</option>
+                        <option value="44.0153,-73.1679|Middlebury, VT|05753">Middlebury, VT</option>
+                        <option value="43.1632,-73.0726|Manchester, VT|05255">Manchester, VT</option>
+                        <option value="43.6492,-72.3196|White River Junction, VT|05001">White River Junction, VT</option>
+                        <option value="42.6526,-73.7562|Albany, NY|12207">Albany, NY</option>
+                        <option value="42.3601,-71.0589|Boston, MA|02108">Boston, MA</option>
+                        <option value="40.7128,-74.0060|New York, NY|10001">New York, NY</option>
+                        <option value="custom">Custom — use the zip code below</option>
+                    </select>
+                    <div class="fieldDescription">Pick your town and press Save at the bottom — no zip needed. If you never pick an area, the weather defaults to Wallingford, VT.</div>
+                </div>
+                <div class="inputContainer">
                     <label class="inputLabel inputLabelUnfocused" for="txtWeatherZip">Weather zip code</label>
                     <input id="txtWeatherZip" name="txtWeatherZip" type="text" is="emby-input" />
-                    <div class="fieldDescription">Enter your zip code, press "Resolve zip", and check the place name below before saving. Blank until you set it — the weather channel has no location until then.</div>
+                    <div class="fieldDescription">Enter your zip code, press "Resolve zip", and check the place name below before saving. Only needed if you pick "Custom" above.</div>
                 </div>
                 <div class="inputContainer">
                     <button type="button" class="raised button-submit block emby-button" id="btnGeocode">Resolve zip</button>
@@ -281,6 +302,8 @@
                 document.querySelector("#chkCommercialBreaks").checked = cfgGet("CommercialBreaksEnabled") !== false;
                 var place = cfgGet("WeatherPlaceName");
                 if (place) document.querySelector("#retroTvGeoResult").textContent = "Resolved place: " + place + " — Weather data by Open-Meteo.com";
+                var selArea = document.querySelector("#selWeatherArea");
+                for (var i = 0; i < selArea.options.length; i++) { if (selArea.options[i].text === place) { selArea.value = selArea.options[i].value; break; } }
                 return loadThemes().then(refreshBrandingStatus);
             }).then(refreshStatus).catch(function (err) {
                 document.querySelector("#retroTvStatus").textContent = "Failed to load configuration: " + err;
@@ -292,6 +315,22 @@
         document.querySelector("#selGuideTheme").addEventListener("change", function (e) {
             var theme = RetroTvConfig.themes.find(function (t) { return (t.id || t.Id) === e.target.value; });
             if (theme) applyTheme(theme);
+        });
+
+        document.querySelector("#selWeatherArea").addEventListener("change", function (e) {
+            var val = e.target.value;
+            var el = document.querySelector("#retroTvGeoResult");
+            if (!val || val === "custom") { if (val === "custom") el.textContent = "Custom area — enter a zip below and press Resolve zip."; return; }
+            var parts = val.split("|");
+            var coords = parts[0].split(",");
+            var place = parts[1];
+            var zip = parts[2] || "";
+            cfgSet("WeatherLatitude", parseFloat(coords[0]));
+            cfgSet("WeatherLongitude", parseFloat(coords[1]));
+            cfgSet("WeatherPlaceName", place);
+            cfgSet("WeatherZipCode", zip);
+            document.querySelector("#txtWeatherZip").value = zip;
+            el.textContent = "Area: " + place + " (" + coords[0] + ", " + coords[1] + ") — press Save to keep it. Weather data by Open-Meteo.com";
         });
 
         document.querySelector("#btnGeocode").addEventListener("click", function () {

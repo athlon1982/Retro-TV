@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Retro TV — Channel Guide</title>
+<link rel="icon" href="/RetroTv/Guide/Icon">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
+  --tvw:640px;
   --rtv-bg:#0000a8; --rtv-panel:#00007a; --rtv-text:#ffffff; --rtv-muted:#b8b8ff;
   --rtv-accent:#ffff00; --rtv-header:#00005e; --rtv-grid:#3333cc; --rtv-now:#ffff00;
   --rtv-block:#0000c8; --rtv-block-hover:#1a1ae8; --rtv-live:#ff0000;
@@ -20,12 +22,33 @@ header .sub{color:var(--rtv-muted);font-size:12px}
 #themes{display:flex;gap:6px;align-items:center;margin-left:auto}
 #themes button{background:var(--rtv-panel);color:var(--rtv-text);border:1px solid var(--rtv-grid);border-radius:4px;padding:5px 9px;cursor:pointer;font-family:var(--rtv-body);font-size:12px}
 #themes button.active{border-color:var(--rtv-accent);color:var(--rtv-accent)}
+header h1 img{height:38px;vertical-align:middle;margin-right:8px}
+#livewrap{position:relative;padding:14px;border-radius:26px;background:linear-gradient(165deg,#4a3826,#2a1c10 45%,#1b1209 70%,#332415);box-shadow:inset 0 0 0 2px rgba(255,170,70,.18),inset 0 0 30px rgba(0,0,0,.85),0 8px 28px rgba(0,0,0,.65);overflow:hidden}
+#livewrap:fullscreen{background:#000;padding:0;border-radius:0;box-shadow:none}
+#livewrap:fullscreen video{width:100%;height:100%;max-width:none;max-height:100%;border-radius:0}
+#livewrap:-webkit-full-screen{background:#000;padding:0;border-radius:0;box-shadow:none}
+#livewrap:-webkit-full-screen video{width:100%;height:100%;max-width:none;max-height:100%;border-radius:0}
+#btnSettings{position:absolute;top:20px;left:20px;z-index:8;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:50%;width:34px;height:34px;font-size:17px;cursor:pointer;line-height:1;opacity:.5}
+#btnSettings:hover{opacity:1}
+#setmenu{position:absolute;top:60px;left:20px;z-index:9;display:none;background:rgba(10,10,10,.93);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px;min-width:216px;box-shadow:0 6px 24px rgba(0,0,0,.6)}
+#setmenu .smhead{color:#b8b8ff;font-size:11px;letter-spacing:2px;padding:4px 10px 6px}
+#setmenu button{display:block;width:100%;background:transparent;color:#fff;border:none;border-bottom:1px solid rgba(255,255,255,.12);padding:8px 10px;cursor:pointer;font-family:var(--rtv-body);font-size:13px;text-align:left}
+#setmenu button:last-child{border-bottom:none}
+#setmenu button:hover{background:rgba(255,255,255,.13)}
+#osd{position:absolute;top:20px;right:20px;z-index:8;display:none;color:#8dff6a;font-family:var(--rtv-display);font-size:27px;font-weight:bold;letter-spacing:1px;text-shadow:0 0 6px rgba(0,0,0,.8);pointer-events:none}
+#loading{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:repeating-linear-gradient(90deg,#fff 0 14.28%,#ff0 14.28% 28.56%,#0ff 28.56% 42.84%,#0f0 42.84% 57.12%,#f0f 57.12% 71.4%,#f00 71.4% 85.68%,#00f 85.68% 100%);z-index:5}
+#loading span{background:#000;color:#fff;font-weight:bold;padding:4px 10px}
+#aspectTag{position:absolute;top:8px;right:8px;background:#000;color:var(--rtv-accent);font-weight:bold;padding:3px 8px;border:1px solid var(--rtv-accent);z-index:6;display:none}
+#epg{position:absolute;inset:0;background:rgba(0,0,40,0.94);color:#fff;z-index:7;display:none;overflow:auto;padding:10px}
+#epg h3{margin:0 0 8px 0;color:var(--rtv-accent);font-size:15px}
+#epg .erow{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--rtv-grid);font-size:13px}
+#epg .erow .n{color:var(--rtv-accent);font-weight:bold;min-width:44px}
 #pager{display:flex;gap:6px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--rtv-grid);flex-wrap:wrap}
 #pager button{background:var(--rtv-accent);color:#000;border:none;border-radius:4px;padding:6px 12px;cursor:pointer;font-family:var(--rtv-body);font-weight:bold}
 #pager input{width:64px;padding:5px;border:2px solid var(--rtv-accent);border-radius:4px;background:#fff;color:#000;font-family:var(--rtv-body);font-size:14px;text-align:center}
 #pager .pageinfo{color:var(--rtv-muted);font-size:13px}
 /* Channel-flip banner: big number + name, NOW with start-end, NEXT */
-#flip{display:flex;gap:16px;align-items:stretch;padding:12px 16px;border-bottom:2px solid var(--rtv-accent);flex-wrap:wrap}
+#flip{display:flex;flex-direction:column;align-items:center;gap:16px;padding:12px 16px;border-bottom:2px solid var(--rtv-accent);flex-wrap:wrap}
 #flip .chnum{font-family:var(--rtv-display);font-size:64px;line-height:1;color:var(--rtv-accent);font-weight:bold;min-width:110px;text-align:center}
 #flip .chinfo{flex:1;min-width:260px}
 #flip .chname{font-family:var(--rtv-display);font-size:26px;color:var(--rtv-accent);text-transform:uppercase}
@@ -34,8 +57,14 @@ header .sub{color:var(--rtv-muted);font-size:12px}
 #flip .nowline b{color:var(--rtv-accent)}
 #flip .nextline{font-size:14px;color:var(--rtv-muted);margin-top:4px}
 #flip .nextline b{color:var(--rtv-text)}
-#livebox{flex:0 0 340px;max-width:100%}
-#livebox video{width:340px;max-width:100%;aspect-ratio:4/3;background:#000;border:2px solid var(--rtv-accent);display:block}
+#livebox{flex:0 0 auto;width:fit-content;margin:6px auto 0;position:relative;padding-bottom:8px;max-width:100%}
+#livebox video{width:min(var(--tvw),92vw);max-width:100%;aspect-ratio:4/3;background:#000;border:none;border-radius:14px;display:block;object-fit:cover}
+#tvdrag{position:absolute;right:5px;bottom:5px;z-index:8;width:22px;height:22px;color:rgba(255,190,90,.55);font-size:15px;line-height:22px;text-align:center;cursor:nwse-resize;touch-action:none;user-select:none}
+#tvdrag:hover{color:rgba(255,190,90,.95)}
+body.tvonly{background:#171008}
+body.tvonly header,body.tvonly #pager,body.tvonly #meta,body.tvonly #gridWrap,body.tvonly #detail,body.tvonly footer{display:none}
+body.tvonly #flip{border-bottom:none}
+body.tvonly #flip .chnum,body.tvonly #flip .chinfo,body.tvonly #livebox .cap{display:none}
 #livebox .cap{font-size:11px;color:var(--rtv-muted);text-align:center;padding-top:3px}
 #meta{padding:6px 16px;color:var(--rtv-muted);font-size:12px;border-bottom:1px solid var(--rtv-grid)}
 #gridWrap{position:relative;overflow-x:auto;padding:0 0 20px 0}
@@ -62,15 +91,11 @@ header .sub{color:var(--rtv-muted);font-size:12px}
 #detail h2{margin:0 0 4px 0;font-size:17px;font-family:var(--rtv-display);color:var(--rtv-accent)}
 #detail p{margin:0;color:var(--rtv-muted);font-size:13px}
 footer{padding:10px 16px;color:var(--rtv-muted);font-size:11px;border-top:1px solid var(--rtv-grid)}
-#crt{position:fixed;inset:0;pointer-events:none;z-index:50;display:none}
-#crt .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,0.22) 0 1px,transparent 1px 3px)}
-#crt .vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,0.45) 100%)}
 </style>
 </head>
 <body>
-<div id="crt"><div class="scan"></div><div class="vig"></div></div>
 <header>
-  <h1>📺 RETRO TV</h1>
+  <h1><img src="/RetroTv/Guide/Icon" alt="Retro TV" onerror="this.style.display='none'">RETRO TV</h1>
   <div class="sub">Channel guide — all times Eastern · streams from the Internet Archive</div>
   <div id="weather"></div>
   <div id="themes"></div>
@@ -93,7 +118,30 @@ footer{padding:10px 16px;color:var(--rtv-muted);font-size:11px;border-top:1px so
     <div class="nextline" id="flipNext"></div>
   </div>
   <div id="livebox">
-    <video id="live" controls autoplay muted playsinline></video>
+    <div id="livewrap">
+      <video id="live" controls autoplay muted playsinline></video>
+      <div id="loading"><span>LOADING CHANNEL…</span></div>
+      <div id="aspectTag">4:3</div>
+      <div id="epg"></div>
+      <div id="osd"></div>
+      <button id="btnSettings" title="TV settings">⚙</button>
+      <div id="setmenu">
+        <div class="smhead">TV SETTINGS</div>
+        <button id="chDown" title="Previous channel (Up arrow)">◀ Previous channel</button>
+        <button id="chUp" title="Next channel (Down arrow)">Next channel ▶</button>
+        <button id="btnGuide" title="Guide overlay (G)">Guide overlay</button>
+        <button id="btnMute" title="Mute (M)">🔊 Sound</button>
+        <button id="btnAspect" title="4:3 / widescreen (A)">Aspect: 4:3</button>
+        <button id="btnFill" title="Picture mode: how the video fits the screen">Picture: Fill</button>
+        <button id="btnZoom" title="Zoom the picture in">Zoom: Off</button>
+        <button id="btnReset" title="Put every TV setting back to how it started">Reset TV defaults</button>
+        <button id="btnCast" title="Cast to a TV (C)">📺 Cast to a TV</button>
+        <button id="btnFull" title="Fullscreen (F)">⛶ Fullscreen</button>
+        <button id="btnTvOnly" title="TV only view (T)">TV only: off</button>
+        <button id="btnSize" title="TV size">Size: Medium</button>
+      </div>
+      <div id="tvdrag" title="Drag to resize the TV">◢</div>
+    </div>
     <div class="cap" id="liveCap">LIVE PICTURE — select a channel to watch</div>
   </div>
 </div>
@@ -148,7 +196,6 @@ async function applyTheme(){
     root.setProperty('--rtv-display', f.display || "'Courier New',monospace");
     root.setProperty('--rtv-body', f.body || "'Courier New',monospace");
     root.setProperty('--rtv-mono', f.mono || "'Courier New',monospace");
-    document.getElementById('crt').style.display = (t.crtOverlay && t.crtOverlay.enabled) ? 'block' : 'none';
   } catch(e){}
 }
 function fmtTime(iso){ const d = new Date(iso); let h = d.getHours(); const ap = h >= 12 ? 'P' : 'A'; h = h % 12 || 12; return h + ':' + String(d.getMinutes()).padStart(2,'0') + ap; }
@@ -172,6 +219,7 @@ function selectChannel(slug, scroll){
   selectedSlug = slug;
   const ch = guide.channels.find(c => c.slug === slug);
   if (!ch) return;
+  showLoading();
   const now = Date.now();
   const { cur, nxt } = currentAndNext(ch, now);
   document.getElementById('flipNum').textContent = 'CH ' + ch.number;
@@ -192,6 +240,7 @@ function selectChannel(slug, scroll){
     s.textContent = fmtShort(nxt.start) + ' – ' + fmtShort(nxt.stop);
   }
   document.getElementById('liveCap').textContent = 'LIVE PICTURE — CH ' + ch.number + ' ' + ch.name.toUpperCase();
+  showOsd('CH ' + ch.number);
   attachPlayer(ch.slug);
   render();
 }
@@ -246,7 +295,7 @@ function render(){
     new Date(guide.generated_at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit'});
   document.getElementById('meta').textContent =
     guide.channels.length + ' channels · ' + guide.channels.reduce((s,c)=>s+c.programs.length,0) +
-    ' programs in the next ' + HOURS + ' h · up/down flips channels — click a row or type a channel number above';
+    ' programs in the next ' + HOURS + ' h · ↑↓ flip channels · type digits to jump · F fullscreen · M mute · A aspect · G guide · C cast';
   const grid = document.getElementById('grid');
   grid.innerHTML = '';
   // Time-column header (30-min columns like 1:30P / 2:00P / 2:30P).
@@ -305,7 +354,8 @@ function render(){
   nl.style.display = 'block';
   nl.style.left = 'calc(220px + (100% - 220px) * ' + ((now - winStart) / winMs) + ')';
 }
-async function loadWeather(){
+async function loadWeather(tries){
+  tries = tries || 0;
   try {
     const r = await fetch('/RetroTv/Guide/Weather');
     if (!r.ok) return;
@@ -314,8 +364,194 @@ async function loadWeather(){
     const temp = (d.temperatureF !== undefined && d.temperatureF !== null) ? Math.round(d.temperatureF) + '°F' : '';
     const cond = d.condition || '';
     document.getElementById('weather').textContent = '⛅ ' + place + (temp ? ': ' + temp : '') + (cond ? ', ' + cond : '');
+    if (d.condition === 'unavailable' && tries < 6) setTimeout(() => loadWeather(tries + 1), 5000);
   } catch(e){}
 }
+let aspectWide = false;
+let digitBuf = '';
+let digitTimer = null;
+function showLoading(){ const el = document.getElementById('loading'); el.style.display = 'flex'; setTimeout(hideLoading, 12000); }
+function hideLoading(){ document.getElementById('loading').style.display = 'none'; }
+let osdTimer = null;
+function showOsd(text){
+  const el = document.getElementById('osd');
+  el.textContent = text;
+  el.style.display = 'block';
+  clearTimeout(osdTimer);
+  osdTimer = setTimeout(() => { el.style.display = 'none'; }, 2200);
+}
+function toggleAspect(){
+  aspectWide = !aspectWide;
+  const v = document.getElementById('live');
+  v.style.aspectRatio = aspectWide ? '16/9' : '4/3';
+  document.getElementById('btnAspect').textContent = 'Aspect: ' + (aspectWide ? '16:9' : '4:3');
+  const tag = document.getElementById('aspectTag');
+  tag.textContent = aspectWide ? 'WIDESCREEN' : '4:3';
+  tag.style.display = 'block';
+  setTimeout(() => { tag.style.display = 'none'; }, 2000);
+}
+function toggleMute(){
+  const v = document.getElementById('live');
+  v.muted = !v.muted;
+  document.getElementById('btnMute').textContent = v.muted ? '🔇 Sound: muted' : '🔊 Sound: on';
+}
+function toggleFull(){
+  const w = document.getElementById('livewrap');
+  if (document.fullscreenElement){ document.exitFullscreen(); return; }
+  const v = document.getElementById('live');
+  const fallback = () => {
+    if (v.requestFullscreen){ const q = v.requestFullscreen(); if (q && q.catch) q.catch(() => {}); }
+    else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+  };
+  if (w.requestFullscreen){
+    const p = w.requestFullscreen();
+    if (p && p.catch) p.catch(fallback);
+  } else fallback();
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function toggleEpg(){
+  const e = document.getElementById('epg');
+  if (e.style.display === 'block'){ e.style.display = 'none'; return; }
+  if (!guide) return;
+  const now = Date.now();
+  let html = '<h3>NOW &amp; NEXT — press G to close</h3>';
+  const chans = guide.channels.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
+  for (const c of chans){
+    const { cur, nxt } = currentAndNext(c, now);
+    html += '<div class="erow"><span class="n">CH ' + c.number + '</span><span><b>' + esc(c.name) + '</b> — ' + esc(cur ? cur.title : '—') + (nxt ? ' <span style="color:#b8b8ff">› next: ' + esc(nxt.title) + '</span>' : '') + '</span></div>';
+  }
+  e.innerHTML = html;
+  e.style.display = 'block';
+}
+async function castStream(){
+  const cap = document.getElementById('liveCap');
+  if (!selectedSlug){ cap.textContent = 'Pick a channel first, then cast.'; return; }
+  const url = location.origin + '/RetroTv/Live/' + selectedSlug;
+  try {
+    if (navigator.presentation && navigator.presentation.requestSession){
+      const session = await navigator.presentation.requestSession(url);
+      const ch = guide.channels.find(c => c.slug === selectedSlug);
+      cap.textContent = 'Casting CH ' + (ch ? ch.number : '') + ' — use your TV remote to stop.';
+      session.onterminate = () => { cap.textContent = 'Cast ended.'; };
+      return;
+    }
+  } catch(e){}
+  cap.textContent = 'Cast is not available in this browser — open this page in Chrome/Edge, or use your device Cast menu with the stream URL.';
+}
+function stepChannel(dir){
+  if (!guide) return;
+  const idx = guide.channels.findIndex(c => c.slug === selectedSlug);
+  const next = guide.channels[(idx + dir + guide.channels.length) % guide.channels.length];
+  page = Math.floor(guide.channels.indexOf(next) / PAGE_SIZE);
+  selectChannel(next.slug, true);
+}
+document.getElementById('chDown').onclick = () => stepChannel(-1);
+document.getElementById('chUp').onclick = () => stepChannel(1);
+document.getElementById('btnGuide').onclick = () => toggleEpg();
+document.getElementById('btnMute').onclick = () => toggleMute();
+document.getElementById('btnAspect').onclick = () => toggleAspect();
+document.getElementById('btnCast').onclick = () => castStream();
+document.getElementById('btnFull').onclick = () => toggleFull();
+document.getElementById('btnSettings').onclick = () => {
+  const m = document.getElementById('setmenu');
+  m.style.display = (m.style.display === 'block') ? 'none' : 'block';
+};
+document.getElementById('setmenu').addEventListener('click', (e) => {
+  if (e.target.tagName === 'BUTTON') document.getElementById('setmenu').style.display = 'none';
+});
+document.addEventListener('click', (e) => {
+  const m = document.getElementById('setmenu');
+  if (m.style.display === 'block' && !m.contains(e.target) && e.target.id !== 'btnSettings') m.style.display = 'none';
+});
+const TV_SIZES = [[400, 'Small'], [640, 'Medium'], [900, 'Large'], [1200, 'Huge']];
+let tvSizeIdx = parseInt(localStorage.getItem('rtv-tvsize') || '1', 10);
+if (isNaN(tvSizeIdx) || tvSizeIdx < -1 || tvSizeIdx >= TV_SIZES.length) tvSizeIdx = 1;
+function applyTvWidth(px, label){
+  document.documentElement.style.setProperty('--tvw', px + 'px');
+  document.getElementById('btnSize').textContent = 'Size: ' + label;
+}
+function applyTvSize(){
+  if (tvSizeIdx === -1){
+    const w = parseInt(localStorage.getItem('rtv-tvw-custom') || '640', 10) || 640;
+    applyTvWidth(w, 'Custom');
+  } else {
+    applyTvWidth(TV_SIZES[tvSizeIdx][0], TV_SIZES[tvSizeIdx][1]);
+  }
+}
+document.getElementById('btnSize').onclick = () => {
+  tvSizeIdx = (tvSizeIdx + 1) % TV_SIZES.length;
+  localStorage.setItem('rtv-tvsize', String(tvSizeIdx));
+  applyTvSize();
+};
+function toggleTvOnly(){
+  const on = document.body.classList.toggle('tvonly');
+  document.getElementById('btnTvOnly').textContent = 'TV only: ' + (on ? 'on' : 'off');
+  localStorage.setItem('rtv-tvonly', on ? '1' : '0');
+}
+document.getElementById('btnTvOnly').onclick = () => toggleTvOnly();
+const PIC_MODES = [['contain', 'Fit'], ['cover', 'Fill'], ['fill', 'Stretch']];
+let picMode = parseInt(localStorage.getItem('rtv-picmode') || '', 10);
+if (isNaN(picMode)) picMode = localStorage.getItem('rtv-fill') === '0' ? 0 : 1;
+if (picMode < 0 || picMode >= PIC_MODES.length) picMode = 1;
+function applyPic(){
+  document.getElementById('live').style.objectFit = PIC_MODES[picMode][0];
+  document.getElementById('btnFill').textContent = 'Picture: ' + PIC_MODES[picMode][1];
+}
+document.getElementById('btnFill').onclick = () => { picMode = (picMode + 1) % PIC_MODES.length; localStorage.setItem('rtv-picmode', String(picMode)); applyPic(); };
+const ZOOMS = [[1, 'Off'], [1.25, '1.25x'], [1.5, '1.5x'], [2, '2x']];
+let zoomIdx = parseInt(localStorage.getItem('rtv-zoom') || '0', 10);
+if (isNaN(zoomIdx) || zoomIdx < 0 || zoomIdx >= ZOOMS.length) zoomIdx = 0;
+function applyZoom(){
+  const z = ZOOMS[zoomIdx][0];
+  document.getElementById('live').style.transform = z > 1 ? 'scale(' + z + ')' : '';
+  document.getElementById('btnZoom').textContent = 'Zoom: ' + ZOOMS[zoomIdx][1];
+}
+document.getElementById('btnZoom').onclick = () => { zoomIdx = (zoomIdx + 1) % ZOOMS.length; localStorage.setItem('rtv-zoom', String(zoomIdx)); applyZoom(); };
+function resetTv(){
+  ['rtv-tvsize', 'rtv-tvw-custom', 'rtv-tvonly', 'rtv-picmode', 'rtv-fill', 'rtv-zoom'].forEach((k) => localStorage.removeItem(k));
+  tvSizeIdx = 1; applyTvSize();
+  picMode = 1; applyPic();
+  zoomIdx = 0; applyZoom();
+  if (document.body.classList.contains('tvonly')) toggleTvOnly();
+  if (aspectWide) toggleAspect();
+  const v = document.getElementById('live');
+  if (v.muted){ v.muted = false; document.getElementById('btnMute').textContent = '🔊 Sound: on'; }
+  showOsd('DEFAULTS');
+}
+document.getElementById('btnReset').onclick = () => resetTv();
+(function initTv(){
+  applyTvSize();
+  applyPic();
+  applyZoom();
+  if (localStorage.getItem('rtv-tvonly') === '1'){
+    document.body.classList.add('tvonly');
+    document.getElementById('btnTvOnly').textContent = 'TV only: on';
+  }
+  const drag = document.getElementById('tvdrag');
+  let dX = 0, dW = 0, dragging = false;
+  drag.addEventListener('pointerdown', (e) => {
+    dragging = true; dX = e.clientX;
+    dW = document.getElementById('live').getBoundingClientRect().width;
+    drag.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  drag.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const max = Math.min(1500, Math.floor(window.innerWidth * 0.96));
+    const w = Math.max(300, Math.min(max, Math.round(dW + (e.clientX - dX))));
+    applyTvWidth(w, 'Custom');
+  });
+  drag.addEventListener('pointerup', (e) => {
+    if (!dragging) return;
+    dragging = false;
+    const w = Math.round(document.getElementById('live').getBoundingClientRect().width);
+    tvSizeIdx = -1;
+    localStorage.setItem('rtv-tvsize', '-1');
+    localStorage.setItem('rtv-tvw-custom', String(w));
+    applyTvSize();
+  });
+})();
+document.getElementById('live').addEventListener('playing', hideLoading);
 document.getElementById('prevPage').onclick = () => { const totalPages = Math.max(1, Math.ceil(guide.channels.length / PAGE_SIZE)); page = (page - 1 + totalPages) % totalPages; render(); };
 document.getElementById('nextPage').onclick = () => { const totalPages = Math.max(1, Math.ceil(guide.channels.length / PAGE_SIZE)); page = (page + 1) % totalPages; render(); };
 document.getElementById('jumpGo').onclick = () => { const n = parseInt(document.getElementById('jumpNum').value, 10); if (n) jumpTo(n); };
@@ -323,17 +559,27 @@ document.getElementById('jumpNum').addEventListener('keydown', (e) => { if (e.ke
 document.addEventListener('keydown', (e) => {
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
   if (!guide) return;
-  const idx = guide.channels.findIndex(c => c.slug === selectedSlug);
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
-    const next = e.key === 'ArrowDown'
-      ? guide.channels[(idx + 1) % guide.channels.length]
-      : guide.channels[(idx - 1 + guide.channels.length) % guide.channels.length];
-    page = Math.floor(guide.channels.indexOf(next) / PAGE_SIZE);
-    selectChannel(next.slug, true);
+  const k = e.key;
+  if (k >= '0' && k <= '9'){
+    digitBuf += k;
+    showOsd('CH ' + digitBuf);
+    clearTimeout(digitTimer);
+    digitTimer = setTimeout(() => { const n = parseInt(digitBuf, 10); digitBuf = ''; if (n) jumpTo(n); }, 1200);
     e.preventDefault();
+    return;
   }
+  if (k === 'ArrowDown' || k === 'ArrowUp'){
+    stepChannel(k === 'ArrowDown' ? 1 : -1);
+    e.preventDefault();
+  } else if (k === 'f' || k === 'F'){ toggleFull(); }
+  else if (k === 't' || k === 'T'){ toggleTvOnly(); }
+  else if (k === 'm' || k === 'M'){ toggleMute(); }
+  else if (k === 'a' || k === 'A'){ toggleAspect(); }
+  else if (k === 'g' || k === 'G'){ toggleEpg(); }
+  else if (k === 'c' || k === 'C'){ castStream(); }
+  else if (k === 'Enter'){ document.getElementById('gridWrap').scrollIntoView(); }
 });
-(async () => { await loadThemes(); await applyTheme(); await loadGuide(); loadWeather(); setInterval(loadGuide, 5*60*1000); setInterval(render, 30000); })();
+(async () => { await loadThemes(); await applyTheme(); await loadGuide(); loadWeather(); setInterval(loadGuide, 5*60*1000); setInterval(render, 30000); setInterval(loadWeather, 15*60*1000); })();
 </script>
 </body>
 </html>

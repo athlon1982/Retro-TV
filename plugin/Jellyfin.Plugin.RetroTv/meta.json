@@ -1,1 +1,17 @@
-{"category": "MoviesAndShows", "changelog": "Seven new channels from the Backwhen lineup, all in the user-uploaded tier: Swamp TV (ch 217, M*A*S*H 24/7), Mockingbird (ch 218, The Munsters + The Munsters Today), Blue's Clues & Friends (ch 219), Watertower Kids (ch 220, Kids' WB: Animaniacs, Pinky and the Brain, Tiny Toon Adventures), Checkerboard (ch 221, Cartoon Network: Dexter's Laboratory, Powerpuff Girls), Mouse House (ch 222, Disney Afternoon: DuckTales), Moose TV (ch 223, Canadian classics: Fraggle Rock, The Beachcombers). New multi-file catalog support: folders marked multiFile now emit one catalog entry per episode file, so full-series collections on the Archive play as real 24/7 channels instead of a single episode. Star Trek (The Bridge) is not included yet \u2014 no clean full-episode MP4 source found on the Archive. Everything else from 0.3.0.6 is unchanged (720p output, Holiday TV, 7 guide themes).", "description": "Turns the Internet Archive into a retro-video library and live channels inside Jellyfin.", "guid": "25eef671-4023-4c23-badb-6c051fa0620f", "name": "Retro TV", "overview": "Retro TV \u2014 Saturday-morning cartoons, classic TV, drive-in movies and more, from the Internet Archive.", "owner": "Michael DeCato", "targetAbi": "12.0.0.0", "timestamp": "2026-11-10T00:00:00Z", "version": "0.3.0.7"}
+{
+    "category":  "MoviesAndShows",
+    "changelog":  "56 new channels (ch 262-317) from the current retro lineup: Holiday TV, Slime Time TV, Nightlight TV, Double Trouble TV, Castle Suite, Rainbow Books, Spinach Can TV, Boop Vibes, Magic Bag TV, Daily Planet Reels, TV Acres, Cliffhanger Hour, Wealth \u0026 Ruin, Silhouette Suspense, Ponderosa TV, Decades of Noise, Nyuk Nyuk TV, Another Fine Mess, Bowler \u0026 Cane, Port Charles TV, Pine Valley TV, Springfield Lantern, Oakdale Hour, 00s Toon Vault, Monticello Noir, Collinwood Manor, Workbench TV, Renovation Row, Bon Appetit TV, Torch \u0026 Podium, Frontline History, Capitol Gavel, Mission Control, Weather Rewind, After-School Backpack, Holiday Fireplace, Hourglass Sands, Llanview Live, Rubber Hose, Rocket Punch, Latchkey TV, Kersplat, Late Nite Swimclub, Signpost, Ray Gun, Gumshoe, It Came From, Dusty Trails, Projector Room, Field Guide, Public Access, Spot Check, Off the Air, Radio-Active TV, Cartoon Xmas and Waltons Mountain. Every channel pulls from its own catalog folder, so new pools fill in as the catalog builds. Keeps the 0.3.0.8 guide page (on-screen control bar, guide overlay, color-bars loading screen, in-player now/next), the seven guide themes, local weather, and the live Pluto TV Land channel. Total: 256 channels.",
+    "description":  "Turns the Internet Archive into a retro-video library and live channels inside Jellyfin.",
+    "guid":  "25eef671-4023-4c23-badb-6c051fa0620f",
+    "name":  "Retro TV",
+    "overview":  "Retro TV - Saturday-morning cartoons, classic TV, drive-in movies and more, from the Internet Archive.",
+    "owner":  "Michael DeCato",
+    "targetAbi":  "12.0.0.0",
+    "timestamp":  "2026-11-30T03:02:36.6383720Z",
+    "version":  "0.3.0.9",
+    "status":  "Active",
+    "autoUpdate":  false,
+    "assemblies":  [
+
+                   ]
+}
