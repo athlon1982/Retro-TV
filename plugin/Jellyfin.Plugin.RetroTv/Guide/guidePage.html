@@ -39,7 +39,9 @@ header h1 img{height:38px;vertical-align:middle;margin-right:8px}
 #loading{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:repeating-linear-gradient(90deg,#fff 0 14.28%,#ff0 14.28% 28.56%,#0ff 28.56% 42.84%,#0f0 42.84% 57.12%,#f0f 57.12% 71.4%,#f00 71.4% 85.68%,#00f 85.68% 100%);z-index:5}
 #loading span{background:#000;color:#fff;font-weight:bold;padding:4px 10px}
 #aspectTag{position:absolute;top:8px;right:8px;background:#000;color:var(--rtv-accent);font-weight:bold;padding:3px 8px;border:1px solid var(--rtv-accent);z-index:6;display:none}
-#epg{position:absolute;inset:0;background:rgba(0,0,40,0.94);color:#fff;z-index:7;display:none;overflow:auto;padding:10px}
+#epg{position:absolute;top:0;right:0;bottom:0;left:auto;width:min(64%,580px);background:rgba(0,0,40,0.93);color:#fff;z-index:7;display:none;overflow:auto;padding:10px;border-left:2px solid var(--rtv-accent)}
+#crtFx{position:absolute;inset:0;pointer-events:none;display:none;z-index:5;background:repeating-linear-gradient(rgba(0,0,0,0) 0 2px, rgba(0,0,0,.16) 2px 4px);box-shadow:inset 0 0 90px rgba(0,0,0,.55)}
+#livewrap.crt #crtFx{display:block}
 #epg h3{margin:0 0 8px 0;color:var(--rtv-accent);font-size:15px}
 #epg .erow{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--rtv-grid);font-size:13px;cursor:pointer}
 #epg .erow .n{color:var(--rtv-accent);font-weight:bold;min-width:44px}
@@ -130,6 +132,7 @@ footer{padding:10px 16px;color:var(--rtv-muted);font-size:11px;border-top:1px so
       <video id="live" controls autoplay muted playsinline></video>
       <div id="loading"><span>LOADING CHANNEL…</span></div>
       <div id="aspectTag">4:3</div>
+      <div id="crtFx"></div>
       <div id="epg"></div>
       <div id="osd"></div>
       <button id="btnSettings" title="TV settings">⚙</button>
@@ -139,7 +142,9 @@ footer{padding:10px 16px;color:var(--rtv-muted);font-size:11px;border-top:1px so
         <button id="chUp" title="Next channel (Down arrow)">Next channel ▶</button>
         <button id="btnGuide" title="Guide overlay (G)">Guide overlay</button>
         <button id="btnMute" title="Mute (M)">🔊 Sound</button>
-        <button id="btnAspect" title="4:3 / widescreen (A)">Aspect: 4:3</button>
+        <button id="btnAspect" title="Cycle aspect: AUTO / 16:9 / 4:3 / 16:10 (A)">Aspect: 4:3</button>
+        <button id="btnCc" title="Closed captions on/off (P)">CC: off</button>
+        <button id="btnCrt" title="4:3 CRT display mode (scanlines)">CRT mode: off</button>
         <button id="btnFill" title="Picture mode: how the video fits the screen">Picture: Fill</button>
         <button id="btnZoom" title="Zoom the picture in">Zoom: Off</button>
         <button id="btnReset" title="Put every TV setting back to how it started">Reset TV defaults</button>
@@ -160,7 +165,8 @@ footer{padding:10px 16px;color:var(--rtv-muted);font-size:11px;border-top:1px so
   <button id="cbGuide" title="Guide overlay (G)">GUIDE</button>
   <button id="cbMute" title="Mute (M)">🔊 Sound</button>
   <button id="cbCast" title="Cast to a TV (C)">📺 Cast</button>
-  <button id="cbAspect" title="4:3 / widescreen (A)">Aspect: 4:3</button>
+  <button id="cbAspect" title="Cycle aspect: AUTO / 16:9 / 4:3 / 16:10 (A)">Aspect: 4:3</button>
+  <button id="cbCc" title="Closed captions on/off (P)">CC: off</button>
   <button id="cbFull" title="Fullscreen (F)">⛶ Fullscreen</button>
 </div>
 <div id="meta">Loading guide…</div>
@@ -387,7 +393,8 @@ async function loadWeather(tries){
     if (d.condition === 'unavailable' && tries < 6) setTimeout(() => loadWeather(tries + 1), 5000);
   } catch(e){}
 }
-let aspectWide = false;
+const ASPECT_MODES = ['AUTO', '16:9', '4:3', '16:10'];
+let aspectIdx = 2; // start on 4:3, Retro TV's default
 let digitBuf = '';
 let digitTimer = null;
 function showLoading(){ const el = document.getElementById('loading'); el.style.display = 'flex'; setTimeout(hideLoading, 12000); }
@@ -400,17 +407,43 @@ function showOsd(text){
   clearTimeout(osdTimer);
   osdTimer = setTimeout(() => { el.style.display = 'none'; }, 2200);
 }
-function toggleAspect(){
-  aspectWide = !aspectWide;
+function applyAspect(){
+  const mode = ASPECT_MODES[aspectIdx];
   const v = document.getElementById('live');
-  v.style.aspectRatio = aspectWide ? '16/9' : '4/3';
-  document.getElementById('btnAspect').textContent = 'Aspect: ' + (aspectWide ? '16:9' : '4:3');
+  v.style.aspectRatio = mode === 'AUTO' ? '' : mode.replace(':', '/');
+  document.getElementById('btnAspect').textContent = 'Aspect: ' + mode;
   const cbA = document.getElementById('cbAspect');
-  if (cbA) cbA.textContent = 'Aspect: ' + (aspectWide ? '16:9' : '4:3');
+  if (cbA) cbA.textContent = 'Aspect: ' + mode;
   const tag = document.getElementById('aspectTag');
-  tag.textContent = aspectWide ? 'WIDESCREEN' : '4:3';
+  tag.textContent = mode === '16:9' ? 'WIDESCREEN' : mode;
   tag.style.display = 'block';
   setTimeout(() => { tag.style.display = 'none'; }, 2000);
+}
+function toggleAspect(){
+  aspectIdx = (aspectIdx + 1) % ASPECT_MODES.length;
+  applyAspect();
+}
+let ccOn = false;
+function toggleCaptions(){
+  const v = document.getElementById('live');
+  let n = 0;
+  for (const t of v.textTracks){
+    if (t.kind === 'subtitles' || t.kind === 'captions'){ t.mode = ccOn ? 'hidden' : 'showing'; if (!ccOn) n++; }
+  }
+  if (!ccOn && n === 0){ showOsd('NO CAPTIONS ON THIS CHANNEL'); return; }
+  ccOn = !ccOn;
+  document.getElementById('btnCc').textContent = 'CC: ' + (ccOn ? 'on' : 'off');
+  const cb = document.getElementById('cbCc');
+  if (cb) cb.textContent = 'CC: ' + (ccOn ? 'on' : 'off');
+  showOsd(ccOn ? 'CC ON' : 'CC OFF');
+}
+let crtOn = false;
+function toggleCrt(){
+  crtOn = !crtOn;
+  document.getElementById('livewrap').classList.toggle('crt', crtOn);
+  document.getElementById('btnCrt').textContent = 'CRT mode: ' + (crtOn ? 'on' : 'off');
+  if (crtOn && ASPECT_MODES[aspectIdx] !== '4:3'){ aspectIdx = 2; applyAspect(); }
+  showOsd(crtOn ? 'CRT MODE' : 'CRT OFF');
 }
 function toggleMute(){
   const v = document.getElementById('live');
@@ -489,6 +522,9 @@ document.getElementById('cbGuide').onclick = () => toggleEpg();
 document.getElementById('cbMute').onclick = () => toggleMute();
 document.getElementById('cbCast').onclick = () => castStream();
 document.getElementById('cbAspect').onclick = () => toggleAspect();
+document.getElementById('btnCc').onclick = () => toggleCaptions();
+document.getElementById('cbCc').onclick = () => toggleCaptions();
+document.getElementById('btnCrt').onclick = () => toggleCrt();
 document.getElementById('cbFull').onclick = () => toggleFull();
 function tickClock(){
   const el = document.getElementById('flipClock');
@@ -559,7 +595,7 @@ function resetTv(){
   picMode = 1; applyPic();
   zoomIdx = 0; applyZoom();
   if (document.body.classList.contains('tvonly')) toggleTvOnly();
-  if (aspectWide) toggleAspect();
+  if (aspectIdx !== 2){ aspectIdx = 2; applyAspect(); }
   const v = document.getElementById('live');
   if (v.muted){ v.muted = false; document.getElementById('btnMute').textContent = '🔊 Sound: on'; }
   showOsd('DEFAULTS');
@@ -623,6 +659,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'a' || k === 'A'){ toggleAspect(); }
   else if (k === 'g' || k === 'G'){ toggleEpg(); }
   else if (k === 'c' || k === 'C'){ castStream(); }
+  else if (k === 'p' || k === 'P' || k === 'MediaPlayPause'){ toggleCaptions(); }
   else if (k === 'Enter'){ toggleEpg(); }
 });
 (async () => { await loadThemes(); await applyTheme(); await loadGuide(); loadWeather(); setInterval(loadGuide, 5*60*1000); setInterval(render, 30000); setInterval(loadWeather, 15*60*1000); })();

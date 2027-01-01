@@ -61,6 +61,12 @@
       "tier": "user-uploaded"
     },
     {
+      "name": "Holiday TV",
+      "tier": "pd",
+      "query": "identifier:(RudolphTheRedNosedReindeer1948 OR santa-claus-1959 OR sappy-new-year-1961 OR Ozzie-Harriet_Valentine_Show OR 600417TheJackBennyProgramS10e14EasterShow OR ChristmasComesButOnceAYear-1936 OR TheSnowman1933ColorSoundCartoon OR Ozzie-Harriet--Late_Christmas_Gift OR Dragnet_A_Gun_For_Christmas OR Beverly_Hillbillies_Ep13_Home_For_Christmas OR DragnetTheBigNewYear OR VAS_17_The_Turkey_Shoot OR Beverly_Hillbillies_Ep46_Turkey_Day OR 1977TheEasterBunnysComingToTownPromo OR 1968EasterSealsWithCarolBurnett) AND mediatype:(movies)",
+      "limit": 50
+    },
+    {
       "name": "Swamp TV",
       "tier": "user-uploaded",
       "query": "identifier:(mashmulti) AND mediatype:(movies)",

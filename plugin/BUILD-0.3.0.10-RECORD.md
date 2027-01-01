@@ -46,4 +46,21 @@ Michael's order 2026-12-31 23:11: "update RetroTV — check BackwhenTV features 
 
 ## GitHub
 
-- Catch-up commit for the 0.3.0.8/0.3.0.9 state + a 0.3.0.10 commit, pushed to main; release v0.3.0.10 created with the zip attached; manifest.json entry for 0.3.0.10 pushed after the release existed (checksum = zip SHA256 above).
+- Catch-up commit for the 0.3.0.8/0.3.0.9 state + a 0.3.0.10 commit, pushed to main via the GitHub connector (push_files). Release creation was still open at the time of writing — see the correction below.
+
+## CORRECTION (appended with 0.3.0.11, 2027-01-01)
+
+The audit above was done against this VM's git clone, which turned out to be **stale** — it had never been pulled past 0.3.0.7. The remote repo in fact already had, before the 0.3.0.10 work began:
+
+- `16919940` (2026-11-17) "Retro TV 0.3.0.8: add manifest entry" and release **v0.3.0.8** (2026-11-17),
+- `bb0495bf` (2026-11-30) "Retro TV 0.3.0.9: 56 new channels (ch 262–317), 182 catalog folders…" and release **v0.3.0.9** (2026-11-30),
+- `1d698353` (2026-11-30) "Recover 0.3.0.8/0.3.0.9 C# sources (Pluto TV passthrough, theme + catalog refactors…)".
+
+So "0.3.0.8/0.3.0.9 were never committed or released" was wrong — they were committed and released from another checkout (the local manifest.json here, still showing 0.3.0.4, was equally stale; the remote manifest lists 0.3.0.8 and 0.3.0.9). Consequences, all verified after the pushes:
+
+- The "catch-up" commit duplicated state the remote already had (a snapshot commit on top — harmless, no history rewritten, nothing force-pushed).
+- The C# sources in the remote "Recover" commit differ textually from this tree's. A string-literal comparison (the fingerprint decompilation can't fake) shows they are the **same code**: GuideService jaccard 0.98, LiveTvController 0.96, GuideController 0.96, with differences limited to decompiler artifacts (renamed locals inside interpolated strings, escape styles). Where they differ functionally, this tree is the fuller original — e.g. ChannelLineup.cs here parses `plutoChannelId`/`genreKeywords`/`titleKeywords`/`oldestFirst`, which the recovered copy lacks entirely; InternetArchiveClient here uses the configurable `{BaseUrl}` where the recovery inlined the archive.org URL. **The 0.3.0.10/0.3.0.11 builds from this tree lose nothing.**
+- lineup.json and pools-seed.json on the remote were byte-identical to the live DLL's embedded copies — the extraction-based sync in this record was a no-op against the remote, exactly as intended.
+- PluginConfiguration.cs: the remote's DefaultFoldersJson holds the same 45 folder names as this tree's base (different string format only) — the +37 in 0.3.0.10 is a clean superset.
+- One true regression from the catch-up push: `config.full.json` — the remote copy had a "Holiday TV" folder entry this tree's older copy lacked. **Restored** from the remote version in the 0.3.0.11 push.
+- Releases v0.3.0.8/v0.3.0.9 exist but show **no assets** through the API — consistent with the manifest pointing at release-download URLs; whether the zips were ever attached is not verifiable from here. For 0.3.0.11 the zip attach is an explicit step in the release-steps doc.
