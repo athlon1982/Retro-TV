@@ -2355,7 +2355,7 @@
     "number": 296,
     "name": "After-School Backpack",
     "slug": "after-school-backpack",
-    "group": "Commercials, vaults & home video",
+    "group": "Kids & cartoons",
     "folder": "After-School Backpack",
     "tier": "user-uploaded",
     "enabled": true
@@ -2481,7 +2481,7 @@
     "number": 310,
     "name": "Projector Room",
     "slug": "projector-room",
-    "group": "News, nature & science",
+    "group": "Movies",
     "folder": "Projector Room",
     "tier": "user-uploaded",
     "enabled": true
@@ -2517,7 +2517,7 @@
     "number": 314,
     "name": "Off the Air",
     "slug": "off-the-air",
-    "group": "Sitcoms & classic TV",
+    "group": "Commercials, vaults & home video",
     "folder": "Off the Air",
     "tier": "user-uploaded",
     "enabled": true
