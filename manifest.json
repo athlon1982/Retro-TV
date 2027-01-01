@@ -10,6 +10,14 @@
     "owner": "Michael DeCato",
     "versions": [
       {
+        "changelog": "Guide header weather location auto-detects from the server's public IP (or pin your own ZIP in settings); live Eastern clock in the guide header; Brandon, VT is the default/fallback location. Includes 0.3.0.12 lineup tidy (all 293 channels kept) and the 0.3.0.11 RetroGuide features.",
+        "checksum": "75bd2e0b8026266eda5129b20aec136d1b765a916f1b237da4910e9a260e625d",
+        "sourceUrl": "https://github.com/athlon1982/Retro-TV/releases/download/v0.3.0.13/retro-tv_0.3.0.13.zip",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2027-01-01T05:03:01Z",
+        "version": "0.3.0.13"
+      },
+      {
         "changelog": "56 new channels (ch 262-317) from the current retro lineup: Holiday TV, Slime Time TV, Nightlight TV, Double Trouble TV, Castle Suite, Rainbow Books, Spinach Can TV, Boop Vibes, Magic Bag TV, Daily Planet Reels, TV Acres, Cliffhanger Hour, Wealth & Ruin, Silhouette Suspense, Ponderosa TV, Decades of Noise, Nyuk Nyuk TV, Another Fine Mess, Bowler & Cane, Port Charles TV, Pine Valley TV, Springfield Lantern, Oakdale Hour, 00s Toon Vault, Monticello Noir, Collinwood Manor, Workbench TV, Renovation Row, Bon Appetit TV, Torch & Podium, Frontline History, Capitol Gavel, Mission Control, Weather Rewind, After-School Backpack, Holiday Fireplace, Hourglass Sands, Llanview Live, Rubber Hose, Rocket Punch, Latchkey TV, Kersplat, Late Nite Swimclub, Signpost, Ray Gun, Gumshoe, It Came From, Dusty Trails, Projector Room, Field Guide, Public Access, Spot Check, Off the Air, Radio-Active TV, Cartoon Xmas and Waltons Mountain. Every channel pulls from its own catalog folder, so new pools fill in as the catalog builds. Keeps the 0.3.0.8 guide page (on-screen control bar, guide overlay, color-bars loading screen, in-player now/next), the seven guide themes, local weather, and the live Pluto TV Land channel. Total: 256 channels.",
         "checksum": "c5199ff2bea6faa6e1fb028de85b435ed9b462f0a0505dbdc95aaeb87c5e357f",
         "sourceUrl": "https://github.com/athlon1982/Retro-TV/releases/download/v0.3.0.9/retro-tv_0.3.0.9.zip",
