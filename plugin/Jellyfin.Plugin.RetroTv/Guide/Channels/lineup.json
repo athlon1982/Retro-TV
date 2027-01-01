@@ -2548,5 +2548,375 @@
     "folder": "Waltons Mountain",
     "tier": "user-uploaded",
     "enabled": true
+  },
+  {
+    "number": 318,
+    "name": "Arcade & Silicon",
+    "slug": "arcade-silicon",
+    "group": "Kids & cartoons",
+    "folder": "Arcade & Silicon",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-arcade-silicon - added 0.3.0.10."
+  },
+  {
+    "number": 319,
+    "name": "Buzzer & Quest",
+    "slug": "buzzer-quest",
+    "group": "Kids & cartoons",
+    "folder": "Buzzer & Quest",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-slime-temple - added 0.3.0.10."
+  },
+  {
+    "number": 320,
+    "name": "Felt & Fraggles",
+    "slug": "felt-fraggles",
+    "group": "Kids & cartoons",
+    "folder": "Felt & Fraggles",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-felt-fraggles - added 0.3.0.10."
+  },
+  {
+    "number": 321,
+    "name": "Satellite Riff Theater",
+    "slug": "satellite-riff-theater",
+    "group": "Movies",
+    "folder": "Satellite Riff Theater",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-satellite-riff - added 0.3.0.10."
+  },
+  {
+    "number": 322,
+    "name": "Friday Cable Originals",
+    "slug": "friday-cable-originals",
+    "group": "Drama, mystery & sci-fi",
+    "folder": "Friday Cable Originals",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-friday-cable-originals - added 0.3.0.10."
+  },
+  {
+    "number": 323,
+    "name": "Buzzer & Aisle",
+    "slug": "buzzer-aisle",
+    "group": "Kids & cartoons",
+    "folder": "Buzzer & Aisle",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-buzzer-aisle - added 0.3.0.10."
+  },
+  {
+    "number": 324,
+    "name": "Golden Mat 80s",
+    "slug": "golden-mat-80s",
+    "group": "Sports",
+    "folder": "Golden Mat 80s",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-golden-mat-80s - added 0.3.0.10."
+  },
+  {
+    "number": 325,
+    "name": "Newsreel Vault",
+    "slug": "newsreel-vault",
+    "group": "News, nature & science",
+    "folder": "Newsreel Vault",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-newsreel-vault - added 0.3.0.10."
+  },
+  {
+    "number": 326,
+    "name": "Monday Warzone",
+    "slug": "monday-warzone",
+    "group": "Sports",
+    "folder": "Monday Warzone",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-monday-warzone - added 0.3.0.10."
+  },
+  {
+    "number": 327,
+    "name": "Sunday Pigskin",
+    "slug": "sunday-pigskin",
+    "group": "Sports",
+    "folder": "Sunday Pigskin",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-sunday-pigskin - added 0.3.0.10."
+  },
+  {
+    "number": 328,
+    "name": "Hardwood Rewind",
+    "slug": "hardwood-rewind",
+    "group": "Sports",
+    "folder": "Hardwood Rewind",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-hardwood-rewind - added 0.3.0.10."
+  },
+  {
+    "number": 329,
+    "name": "Thunder Oval",
+    "slug": "thunder-oval",
+    "group": "Sports",
+    "folder": "Thunder Oval",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-thunder-oval - added 0.3.0.10."
+  },
+  {
+    "number": 330,
+    "name": "World Pitch Classics",
+    "slug": "world-pitch-classics",
+    "group": "Sports",
+    "folder": "World Pitch Classics",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-world-pitch - added 0.3.0.10."
+  },
+  {
+    "number": 331,
+    "name": "Obstacle Dome TV",
+    "slug": "obstacle-dome-tv",
+    "group": "Sports",
+    "folder": "Obstacle Dome TV",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-obstacle-dome - added 0.3.0.10."
+  },
+  {
+    "number": 332,
+    "name": "Sector Nine Sci-Fi",
+    "slug": "sector-nine-sci-fi",
+    "group": "Drama, mystery & sci-fi",
+    "folder": "Sector Nine Sci-Fi",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-sector-nine-scifi - added 0.3.0.10."
+  },
+  {
+    "number": 333,
+    "name": "Bundy Blvd",
+    "slug": "bundy-blvd",
+    "group": "Sitcoms & classic TV",
+    "folder": "Bundy Blvd",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-bundy-blvd - added 0.3.0.10."
+  },
+  {
+    "number": 334,
+    "name": "Monster Island TV",
+    "slug": "monster-island-tv",
+    "group": "Movies",
+    "folder": "Monster Island TV",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-monster-island - added 0.3.0.10."
+  },
+  {
+    "number": 335,
+    "name": "Apartment 5B TV",
+    "slug": "apartment-5b-tv",
+    "group": "Sitcoms & classic TV",
+    "folder": "Apartment 5B TV",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-central-perk - added 0.3.0.10."
+  },
+  {
+    "number": 336,
+    "name": "Midnight Campfire",
+    "slug": "midnight-campfire",
+    "group": "Movies",
+    "folder": "Midnight Campfire",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-midnight-campfire - added 0.3.0.10."
+  },
+  {
+    "number": 337,
+    "name": "Tokyo Game Dome",
+    "slug": "tokyo-game-dome",
+    "group": "Kids & cartoons",
+    "folder": "Tokyo Game Dome",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-tokyo-game-dome - added 0.3.0.10."
+  },
+  {
+    "number": 338,
+    "name": "Golden Hour",
+    "slug": "golden-hour",
+    "group": "Drama, mystery & sci-fi",
+    "folder": "Golden Hour",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-golden-hour - added 0.3.0.10."
+  },
+  {
+    "number": 339,
+    "name": "Monday Nitrozone",
+    "slug": "monday-nitrozone",
+    "group": "Sports",
+    "folder": "Monday Nitrozone",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-monday-nitrozone - added 0.3.0.10."
+  },
+  {
+    "number": 340,
+    "name": "Ultra Spark TV",
+    "slug": "ultra-spark-tv",
+    "group": "Kids & cartoons",
+    "folder": "Ultra Spark TV",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-ultra-spark - added 0.3.0.10."
+  },
+  {
+    "number": 341,
+    "name": "Cartridge Toons",
+    "slug": "cartridge-toons",
+    "group": "Kids & cartoons",
+    "folder": "Cartridge Toons",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-cartridge-toons - added 0.3.0.10."
+  },
+  {
+    "number": 342,
+    "name": "Midnight Riff & Sketch",
+    "slug": "midnight-riff-sketch",
+    "group": "Sitcoms & classic TV",
+    "folder": "Midnight Riff & Sketch",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-couch-riffs - added 0.3.0.10."
+  },
+  {
+    "number": 343,
+    "name": "Midnight Almanac",
+    "slug": "midnight-almanac",
+    "group": "Drama, mystery & sci-fi",
+    "folder": "Midnight Almanac",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-midnight-almanac - added 0.3.0.10."
+  },
+  {
+    "number": 344,
+    "name": "Pocket Arena",
+    "slug": "pocket-arena",
+    "group": "Sports",
+    "folder": "Pocket Arena",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-pocket-arena - added 0.3.0.10."
+  },
+  {
+    "number": 345,
+    "name": "Patrol Cam '89",
+    "slug": "patrol-cam-89",
+    "group": "Action & adventure TV",
+    "folder": "Patrol Cam '89",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-patrol-cam - added 0.3.0.10."
+  },
+  {
+    "number": 346,
+    "name": "Propane Alley",
+    "slug": "propane-alley",
+    "group": "Kids & cartoons",
+    "folder": "Propane Alley",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-propane-alley - added 0.3.0.10."
+  },
+  {
+    "number": 347,
+    "name": "Coffin Lounge",
+    "slug": "coffin-lounge",
+    "group": "Movies",
+    "folder": "Coffin Lounge",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-coffin-lounge - added 0.3.0.10."
+  },
+  {
+    "number": 348,
+    "name": "Thursday Smack",
+    "slug": "thursday-smack",
+    "group": "Sports",
+    "folder": "Thursday Smack",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-thursday-smack - added 0.3.0.10."
+  },
+  {
+    "number": 349,
+    "name": "Cold Case Files",
+    "slug": "cold-case-files",
+    "group": "Drama, mystery & sci-fi",
+    "folder": "Cold Case Files",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-cold-case-files - added 0.3.0.10."
+  },
+  {
+    "number": 350,
+    "name": "Liner Notes TV",
+    "slug": "liner-notes-tv",
+    "group": "Music",
+    "folder": "Liner Notes TV",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-backstage-bubbles - added 0.3.0.10."
+  },
+  {
+    "number": 351,
+    "name": "Crypt & Curio TV",
+    "slug": "crypt-curio-tv",
+    "group": "Movies",
+    "folder": "Crypt & Curio TV",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-deadtime-stories - added 0.3.0.10."
+  },
+  {
+    "number": 352,
+    "name": "Teen Saturday",
+    "slug": "teen-saturday",
+    "group": "Kids & cartoons",
+    "folder": "Teen Saturday",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-tnbc-saturday - added 0.3.0.10."
+  },
+  {
+    "number": 353,
+    "name": "Monochrome Laughs",
+    "slug": "monochrome-laughs",
+    "group": "Sitcoms & classic TV",
+    "folder": "Monochrome Laughs",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-bw-sitcoms - added 0.3.0.10."
+  },
+  {
+    "number": 354,
+    "name": "Center Ice",
+    "slug": "center-ice",
+    "group": "Sports",
+    "folder": "Center Ice",
+    "tier": "user-uploaded",
+    "enabled": true,
+    "notes": "BackWhen ia-classic-hockey - added 0.3.0.10."
   }
 ]

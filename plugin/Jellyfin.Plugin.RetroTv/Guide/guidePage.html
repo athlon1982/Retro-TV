@@ -41,8 +41,15 @@ header h1 img{height:38px;vertical-align:middle;margin-right:8px}
 #aspectTag{position:absolute;top:8px;right:8px;background:#000;color:var(--rtv-accent);font-weight:bold;padding:3px 8px;border:1px solid var(--rtv-accent);z-index:6;display:none}
 #epg{position:absolute;inset:0;background:rgba(0,0,40,0.94);color:#fff;z-index:7;display:none;overflow:auto;padding:10px}
 #epg h3{margin:0 0 8px 0;color:var(--rtv-accent);font-size:15px}
-#epg .erow{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--rtv-grid);font-size:13px}
+#epg .erow{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--rtv-grid);font-size:13px;cursor:pointer}
 #epg .erow .n{color:var(--rtv-accent);font-weight:bold;min-width:44px}
+#epg .erow.cur{background:rgba(255,255,0,.16)}
+#epg .erow:hover{background:rgba(255,255,255,.08)}
+#flipClock{color:var(--rtv-accent);font-weight:bold;font-size:15px;margin-top:2px}
+#ctrlbar{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0 2px 0}
+#ctrlbar button{background:var(--rtv-panel);color:var(--rtv-text);border:1px solid var(--rtv-accent);padding:5px 10px;font-weight:bold;cursor:pointer;font-family:inherit}
+#ctrlbar button:hover{background:var(--rtv-block-hover)}
+#cbCh{color:var(--rtv-accent);font-weight:bold;min-width:64px;text-align:center;font-size:15px}
 #pager{display:flex;gap:6px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--rtv-grid);flex-wrap:wrap}
 #pager button{background:var(--rtv-accent);color:#000;border:none;border-radius:4px;padding:6px 12px;cursor:pointer;font-family:var(--rtv-body);font-weight:bold}
 #pager input{width:64px;padding:5px;border:2px solid var(--rtv-accent);border-radius:4px;background:#fff;color:#000;font-family:var(--rtv-body);font-size:14px;text-align:center}
@@ -116,6 +123,7 @@ footer{padding:10px 16px;color:var(--rtv-muted);font-size:11px;border-top:1px so
     <div class="tier" id="flipTier"></div>
     <div class="nowline" id="flipNow"></div>
     <div class="nextline" id="flipNext"></div>
+    <div class="clock" id="flipClock"></div>
   </div>
   <div id="livebox">
     <div id="livewrap">
@@ -144,6 +152,16 @@ footer{padding:10px 16px;color:var(--rtv-muted);font-size:11px;border-top:1px so
     </div>
     <div class="cap" id="liveCap">LIVE PICTURE — select a channel to watch</div>
   </div>
+</div>
+<div id="ctrlbar">
+  <button id="cbPrev" title="Previous channel (Up arrow)">CH−</button>
+  <span id="cbCh">CH --</span>
+  <button id="cbNext" title="Next channel (Down arrow)">CH+</button>
+  <button id="cbGuide" title="Guide overlay (G)">GUIDE</button>
+  <button id="cbMute" title="Mute (M)">🔊 Sound</button>
+  <button id="cbCast" title="Cast to a TV (C)">📺 Cast</button>
+  <button id="cbAspect" title="4:3 / widescreen (A)">Aspect: 4:3</button>
+  <button id="cbFull" title="Fullscreen (F)">⛶ Fullscreen</button>
 </div>
 <div id="meta">Loading guide…</div>
 <div id="gridWrap"><div id="grid"></div><div id="nowLine" style="display:none"></div></div>
@@ -223,6 +241,8 @@ function selectChannel(slug, scroll){
   const now = Date.now();
   const { cur, nxt } = currentAndNext(ch, now);
   document.getElementById('flipNum').textContent = 'CH ' + ch.number;
+  const cbChEl = document.getElementById('cbCh');
+  if (cbChEl) cbChEl.textContent = 'CH ' + ch.number;
   document.getElementById('flipName').textContent = ch.name;
   document.getElementById('flipTier').textContent = (ch.tier === 'user-uploaded' ? 'User-uploaded recordings — not public domain' : 'Public domain');
   document.getElementById('flipNow').innerHTML = cur
@@ -385,6 +405,8 @@ function toggleAspect(){
   const v = document.getElementById('live');
   v.style.aspectRatio = aspectWide ? '16/9' : '4/3';
   document.getElementById('btnAspect').textContent = 'Aspect: ' + (aspectWide ? '16:9' : '4:3');
+  const cbA = document.getElementById('cbAspect');
+  if (cbA) cbA.textContent = 'Aspect: ' + (aspectWide ? '16:9' : '4:3');
   const tag = document.getElementById('aspectTag');
   tag.textContent = aspectWide ? 'WIDESCREEN' : '4:3';
   tag.style.display = 'block';
@@ -394,6 +416,8 @@ function toggleMute(){
   const v = document.getElementById('live');
   v.muted = !v.muted;
   document.getElementById('btnMute').textContent = v.muted ? '🔇 Sound: muted' : '🔊 Sound: on';
+  const cb = document.getElementById('cbMute');
+  if (cb) cb.textContent = v.muted ? '🔇 Muted' : '🔊 Sound';
 }
 function toggleFull(){
   const w = document.getElementById('livewrap');
@@ -414,14 +438,21 @@ function toggleEpg(){
   if (e.style.display === 'block'){ e.style.display = 'none'; return; }
   if (!guide) return;
   const now = Date.now();
-  let html = '<h3>NOW &amp; NEXT — press G to close</h3>';
-  const chans = guide.channels.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
-  for (const c of chans){
+  let html = '<h3>NOW &amp; NEXT — all channels · click a channel to watch · press G to close</h3>';
+  for (const c of guide.channels){
     const { cur, nxt } = currentAndNext(c, now);
-    html += '<div class="erow"><span class="n">CH ' + c.number + '</span><span><b>' + esc(c.name) + '</b> — ' + esc(cur ? cur.title : '—') + (nxt ? ' <span style="color:#b8b8ff">› next: ' + esc(nxt.title) + '</span>' : '') + '</span></div>';
+    html += '<div class="erow' + (c.slug === selectedSlug ? ' cur' : '') + '" data-slug="' + esc(c.slug) + '"><span class="n">CH ' + c.number + '</span><span><b>' + esc(c.name) + '</b> — '
+      + (cur ? esc(cur.title) + (cur.year ? ' (' + cur.year + ')' : '') + ' <span style="color:#b8b8ff">' + fmtShort(cur.start) + ' – ' + fmtShort(cur.stop) + '</span>' : '—')
+      + (nxt ? ' <span style="color:#b8b8ff">› next: ' + esc(nxt.title) + (nxt.year ? ' (' + nxt.year + ')' : '') + ' at ' + fmtShort(nxt.start) + '</span>' : '')
+      + '</span></div>';
   }
   e.innerHTML = html;
+  e.querySelectorAll('.erow').forEach((row) => {
+    row.onclick = () => { e.style.display = 'none'; selectChannel(row.getAttribute('data-slug'), false); };
+  });
   e.style.display = 'block';
+  const cur = e.querySelector('.erow.cur');
+  if (cur) cur.scrollIntoView({ block: 'center' });
 }
 async function castStream(){
   const cap = document.getElementById('liveCap');
@@ -452,6 +483,21 @@ document.getElementById('btnMute').onclick = () => toggleMute();
 document.getElementById('btnAspect').onclick = () => toggleAspect();
 document.getElementById('btnCast').onclick = () => castStream();
 document.getElementById('btnFull').onclick = () => toggleFull();
+document.getElementById('cbPrev').onclick = () => stepChannel(-1);
+document.getElementById('cbNext').onclick = () => stepChannel(1);
+document.getElementById('cbGuide').onclick = () => toggleEpg();
+document.getElementById('cbMute').onclick = () => toggleMute();
+document.getElementById('cbCast').onclick = () => castStream();
+document.getElementById('cbAspect').onclick = () => toggleAspect();
+document.getElementById('cbFull').onclick = () => toggleFull();
+function tickClock(){
+  const el = document.getElementById('flipClock');
+  if (!el) return;
+  const d = new Date();
+  let h = d.getHours(); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+  el.textContent = h + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0') + ' ' + ap;
+}
+setInterval(tickClock, 1000); tickClock();
 document.getElementById('btnSettings').onclick = () => {
   const m = document.getElementById('setmenu');
   m.style.display = (m.style.display === 'block') ? 'none' : 'block';
@@ -577,7 +623,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'a' || k === 'A'){ toggleAspect(); }
   else if (k === 'g' || k === 'G'){ toggleEpg(); }
   else if (k === 'c' || k === 'C'){ castStream(); }
-  else if (k === 'Enter'){ document.getElementById('gridWrap').scrollIntoView(); }
+  else if (k === 'Enter'){ toggleEpg(); }
 });
 (async () => { await loadThemes(); await applyTheme(); await loadGuide(); loadWeather(); setInterval(loadGuide, 5*60*1000); setInterval(render, 30000); setInterval(loadWeather, 15*60*1000); })();
 </script>
