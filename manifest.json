@@ -10,6 +10,14 @@
     "owner": "Michael DeCato",
     "versions": [
       {
+        "changelog": "Reconciled to BackWhenTV's settled 2027 lineup: 70 brand-new BackWhen channels added with programming (guide 255 to 325 active channels; 18 at their published numbers, 52 in the nearest free slots). Nothing removed, renamed, or renumbered - channels BackWhen dropped stay on with full schedules, and Retro TV's own channels are untouched. Includes the 0.3.0.13 weather and header-clock features.",
+        "checksum": "2e11850a2c5d0c1fd7fb0754d1e4c4a23e89040e043b2674b56195b4126ebe32",
+        "sourceUrl": "https://github.com/athlon1982/Retro-TV/releases/download/v0.3.0.15/retro-tv_0.3.0.15.zip",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2027-01-01T22:53:00Z",
+        "version": "0.3.0.15"
+      },
+      {
         "changelog": "Guide header weather location auto-detects from the server's public IP (or pin your own ZIP in settings); live Eastern clock in the guide header; Brandon, VT is the default/fallback location. Includes 0.3.0.12 lineup tidy (all 293 channels kept) and the 0.3.0.11 RetroGuide features.",
         "checksum": "75bd2e0b8026266eda5129b20aec136d1b765a916f1b237da4910e9a260e625d",
         "sourceUrl": "https://github.com/athlon1982/Retro-TV/releases/download/v0.3.0.13/retro-tv_0.3.0.13.zip",
