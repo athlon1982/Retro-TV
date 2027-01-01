@@ -24,25 +24,56 @@ public class WeatherChannel
     /// <summary>One weather segment in the rotating loop.</summary>
     public const int SegmentSeconds = 300;
 
-    /// <summary>Default location used when no area has been picked on the config page (Wallingford, VT).</summary>
-    public const double DefaultLatitude = 43.4736;
-    public const double DefaultLongitude = -72.9832;
-    public const string DefaultPlaceName = "Wallingford, VT";
+    /// <summary>Default location used when no location can be resolved (Brandon, VT — the family's home since 2026-12-24).</summary>
+    public const double DefaultLatitude = LocationResolver.DefaultLatitude;
+    public const double DefaultLongitude = LocationResolver.DefaultLongitude;
+    public const string DefaultPlaceName = LocationResolver.DefaultPlaceName;
+    public const string DefaultZipCode = LocationResolver.DefaultZipCode;
 
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan StaleAfter = TimeSpan.FromHours(2);
 
     private readonly OpenMeteoClient _weather;
+    private readonly LocationResolver _location;
     private readonly ILogger<WeatherChannel> _logger;
     private readonly object _lock = new();
     private OpenMeteoClient.Forecast? _lastForecast;
     private DateTimeOffset _lastFetchAttempt = DateTimeOffset.MinValue;
     private bool _refreshRunning;
 
-    public WeatherChannel(OpenMeteoClient weather, ILogger<WeatherChannel> logger)
+    public WeatherChannel(OpenMeteoClient weather, LocationResolver location, ILogger<WeatherChannel> logger)
     {
         _weather = weather;
+        _location = location;
         _logger = logger;
+    }
+
+    /// <summary>The location the current forecast was fetched for (null before the first refresh).</summary>
+    public LocationResolver.ResolvedLocation? CurrentLocation { get; private set; }
+
+    /// <summary>
+    /// Place name for the weather surfaces (guide header, channel segments,
+    /// slate). The resolved location wins; in Zip mode the saved config
+    /// place is the fallback; otherwise the Brandon, VT default — never a
+    /// stale saved place from Auto mode.
+    /// </summary>
+    public string DisplayPlaceName
+    {
+        get
+        {
+            if (CurrentLocation is not null)
+            {
+                return CurrentLocation.PlaceName;
+            }
+
+            var config = Plugin.Instance?.Configuration;
+            if (LocationResolver.IsZipMode(config) && !string.IsNullOrWhiteSpace(config!.WeatherPlaceName))
+            {
+                return config.WeatherPlaceName;
+            }
+
+            return DefaultPlaceName;
+        }
     }
 
     /// <summary>Current cached forecast (null before the first successful fetch).</summary>
@@ -69,9 +100,13 @@ public class WeatherChannel
         }
     }
 
-    /// <summary>Refresh the forecast if it is older than 15 minutes. Never throws; a failure keeps the last good forecast.</summary>
+    /// <summary>Refresh the forecast if it is older than 15 minutes (or the location moved). Never throws; a failure keeps the last good forecast.</summary>
     public async Task RefreshAsync(CancellationToken cancellationToken)
     {
+        var config = Plugin.Instance?.Configuration;
+        var loc = await _location.ResolveAsync(config, cancellationToken).ConfigureAwait(false);
+        CurrentLocation = loc;
+
         OpenMeteoClient.Forecast? forecast = null;
         lock (_lock)
         {
@@ -80,7 +115,13 @@ public class WeatherChannel
                 return;
             }
 
-            if (_lastForecast is not null && DateTimeOffset.UtcNow - _lastForecast.FetchedAt < RefreshInterval)
+            // A location change (auto-detect moved, or the mode/zip was
+            // edited) refetches right away instead of serving the old
+            // town's forecast for up to 15 minutes.
+            var moved = _lastForecast is not null
+                        && (Math.Abs(_lastForecast.Latitude - loc.Latitude) > 0.01
+                            || Math.Abs(_lastForecast.Longitude - loc.Longitude) > 0.01);
+            if (!moved && _lastForecast is not null && DateTimeOffset.UtcNow - _lastForecast.FetchedAt < RefreshInterval)
             {
                 return;
             }
@@ -96,17 +137,12 @@ public class WeatherChannel
 
         try
         {
-            var config = Plugin.Instance?.Configuration;
-            var usingDefault = config?.WeatherLatitude is null || config.WeatherLongitude is null;
-            double lat = config?.WeatherLatitude ?? DefaultLatitude;
-            double lon = config?.WeatherLongitude ?? DefaultLongitude;
-            string place = string.IsNullOrWhiteSpace(config?.WeatherPlaceName) ? DefaultPlaceName : config!.WeatherPlaceName;
-            if (usingDefault)
+            if (loc.Source == "default")
             {
-                _logger.LogInformation("[RetroTv] Weather channel has no coordinates set — using the default location (Wallingford, VT) until an area is picked on the config page.");
+                _logger.LogInformation("[RetroTv] Weather location could not be resolved — using the default location (Brandon, VT). Pick an area on the config page or check the server's internet connection.");
             }
 
-            forecast = await _weather.GetForecastAsync(lat, lon, cancellationToken).ConfigureAwait(false);
+            forecast = await _weather.GetForecastAsync(loc.Latitude, loc.Longitude, cancellationToken).ConfigureAwait(false);
             if (forecast is null)
             {
                 _logger.LogWarning("[RetroTv] Open-Meteo forecast refresh failed; the weather channel keeps the last good forecast.");
@@ -118,7 +154,7 @@ public class WeatherChannel
                 _lastForecast = forecast;
             }
 
-            _logger.LogInformation("[RetroTv] Weather forecast refreshed for {Place} ({Zip}).", place, config?.WeatherZipCode);
+            _logger.LogInformation("[RetroTv] Weather forecast refreshed for {Place} ({Zip}).", loc.PlaceName, loc.ZipCode);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -144,7 +180,7 @@ public class WeatherChannel
     public List<ScheduleEngine.GuideItem> GetSegments()
     {
         var forecast = LastForecast;
-        var place = Plugin.Instance?.Configuration.WeatherPlaceName ?? string.Empty;
+        var place = DisplayPlaceName;
         var staleNote = forecast is null
             ? "forecast unavailable"
             : IsStale
@@ -180,7 +216,7 @@ public class WeatherChannel
     public List<string> BuildSlateLines(string segmentIdentifier)
     {
         var forecast = LastForecast;
-        var place = Plugin.Instance?.Configuration.WeatherPlaceName ?? "Unknown location";
+        var place = DisplayPlaceName;
         var lines = new List<string> { "RETRO TV  •  WEATHER  •  " + place.ToUpperInvariant() };
         if (forecast is null)
         {

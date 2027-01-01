@@ -380,17 +380,28 @@ function render(){
   nl.style.display = 'block';
   nl.style.left = 'calc(220px + (100% - 220px) * ' + ((now - winStart) / winMs) + ')';
 }
+let wxData = null;
+function renderWeather(){
+  const el = document.getElementById('weather');
+  if (!el) return;
+  const time = new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+  if (!wxData) { el.textContent = '⛅ ' + time; return; }
+  const place = wxData.placeName || wxData.place || 'Unknown location';
+  const temp = (wxData.temperatureF !== undefined && wxData.temperatureF !== null) ? Math.round(wxData.temperatureF) + '°F' : '';
+  const cond = (wxData.condition && wxData.condition !== 'unavailable') ? wxData.condition : '';
+  let s = '⛅ ' + place;
+  if (temp || cond) s += ' · ' + [temp, cond].filter(Boolean).join(' ');
+  s += ' · ' + time;
+  el.textContent = s;
+}
 async function loadWeather(tries){
   tries = tries || 0;
   try {
     const r = await fetch('/RetroTv/Guide/Weather');
     if (!r.ok) return;
-    const d = await r.json();
-    const place = d.placeName || d.place || 'Unknown location';
-    const temp = (d.temperatureF !== undefined && d.temperatureF !== null) ? Math.round(d.temperatureF) + '°F' : '';
-    const cond = d.condition || '';
-    document.getElementById('weather').textContent = '⛅ ' + place + (temp ? ': ' + temp : '') + (cond ? ', ' + cond : '');
-    if (d.condition === 'unavailable' && tries < 6) setTimeout(() => loadWeather(tries + 1), 5000);
+    wxData = await r.json();
+    renderWeather();
+    if (wxData.condition === 'unavailable' && tries < 6) setTimeout(() => loadWeather(tries + 1), 5000);
   } catch(e){}
 }
 const ASPECT_MODES = ['AUTO', '16:9', '4:3', '16:10'];
@@ -662,7 +673,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'p' || k === 'P' || k === 'MediaPlayPause'){ toggleCaptions(); }
   else if (k === 'Enter'){ toggleEpg(); }
 });
-(async () => { await loadThemes(); await applyTheme(); await loadGuide(); loadWeather(); setInterval(loadGuide, 5*60*1000); setInterval(render, 30000); setInterval(loadWeather, 15*60*1000); })();
+(async () => { await loadThemes(); await applyTheme(); await loadGuide(); renderWeather(); loadWeather(); setInterval(loadGuide, 5*60*1000); setInterval(render, 30000); setInterval(loadWeather, 15*60*1000); setInterval(renderWeather, 1000); })();
 </script>
 </body>
 </html>

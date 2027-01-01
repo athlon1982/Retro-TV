@@ -137,13 +137,14 @@ public class GuideController : ControllerBase
         return PhysicalFile(iconPath, "image/webp");
     }
 
-    /// <summary>Current weather summary for the configured zip (place, temperature, condition) — the guide page header widget. Anonymous; reads only the cached forecast.</summary>
+    /// <summary>Current weather summary for the resolved location (place, temperature, condition) — the guide page header widget. Anonymous; reads only the cached forecast.</summary>
     [HttpGet("Guide/Weather")]
     public ActionResult<object> GuideWeather()
     {
         var config = Plugin.Instance?.Configuration;
         var forecast = _weather.LastForecast;
-        var placeName = string.IsNullOrWhiteSpace(config?.WeatherPlaceName) ? WeatherChannel.DefaultPlaceName : config!.WeatherPlaceName;
+        var placeName = _weather.DisplayPlaceName;
+        var zip = _weather.CurrentLocation?.ZipCode ?? config?.WeatherZipCode ?? string.Empty;
         _ = _weather.RefreshAsync(CancellationToken.None).ContinueWith(
             t => _logger.LogWarning(t.Exception, "[RetroTv] Background weather refresh faulted."),
             TaskContinuationOptions.OnlyOnFaulted);
@@ -153,7 +154,7 @@ public class GuideController : ControllerBase
             return Ok(new
             {
                 placeName,
-                zip = config?.WeatherZipCode ?? string.Empty,
+                zip,
                 temperatureF = (double?)null,
                 condition = "unavailable",
                 attribution = "Weather data by Open-Meteo.com"
@@ -163,7 +164,7 @@ public class GuideController : ControllerBase
         return Ok(new
         {
             placeName,
-            zip = config?.WeatherZipCode ?? string.Empty,
+            zip,
             temperatureF = forecast.Current.TemperatureF,
             condition = WeatherChannel.DescribeCode(forecast.Current.WeatherCode),
             fetchedAt = forecast.FetchedAt,

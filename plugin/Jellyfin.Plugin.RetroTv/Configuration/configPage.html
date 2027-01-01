@@ -38,7 +38,7 @@
                     <h2 style="margin-top: 0;">Getting started — do this first</h2>
                     <p class="fieldDescription">The plugin alone does not put channels in Live TV. Follow these three steps — everything else on this page is optional and the defaults already work.</p>
                     <ol>
-                        <li><b>Weather area:</b> pick your town from the dropdown and press <b>Save</b> at the bottom. Until you pick one the weather defaults to Wallingford, VT. "Custom" uses the zip code instead.</li>
+                        <li><b>Weather area:</b> leave the weather location on <b>Auto-detect</b> below and the guide shows the town for this server's internet connection. Or pick "ZIP code" there and choose your town / enter a zip instead.</li>
                         <li><b>Add the tuner:</b> in the Jellyfin dashboard go to <b>Live TV → TV Tuner → Add → M3U Tuner</b> and paste the first link below. Then add an <b>XMLTV guide provider</b> with the second link. <b>These two links are built from YOUR server's address — they are different on every install. Copy them from here, never from someone else's screenshot.</b></li>
                         <li><b>Refresh Channels first, then Refresh Guide</b> (Dashboard → Live TV). If you refresh the guide first it comes up blank.</li>
                         <li><b>Make Jellyfin's own guide match:</b> press <b>Apply this theme to Jellyfin's Live TV guide</b> next to the Guide theme below. One click writes the theme into Branding and keeps any CSS you already have. Without this, Jellyfin's guide shows no channel names.</li>
@@ -100,9 +100,18 @@
 
                 <h2>Weather channel</h2>
                 <div class="inputContainer">
-                    <label class="inputLabel inputLabelUnfocused" for="selWeatherArea">Weather area (pick your town)</label>
+                    <label class="inputLabel inputLabelUnfocused" for="selWeatherMode">Weather location</label>
+                    <select id="selWeatherMode" is="emby-select">
+                        <option value="Auto">Auto-detect (from this server's internet connection)</option>
+                        <option value="Zip">ZIP code (use the town / zip below)</option>
+                    </select>
+                    <div class="fieldDescription">Auto-detect is the default: the town and weather at the top of the guide follow this server's public IP address (checked at most once a day). Pick "ZIP code" to pin a specific town instead. If detection ever fails, the weather falls back to Brandon, VT.</div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="selWeatherArea">Weather area (pick your town — ZIP code mode only)</label>
                     <select id="selWeatherArea" is="emby-select">
                         <option value="">— Pick an area —</option>
+                        <option value="43.7983,-73.0858|Brandon, VT|05733">Brandon, VT</option>
                         <option value="43.4736,-72.9832|Wallingford, VT|05773">Wallingford, VT</option>
                         <option value="43.6106,-72.9726|Rutland, VT|05701">Rutland, VT</option>
                         <option value="44.4759,-73.2121|Burlington, VT|05401">Burlington, VT</option>
@@ -118,7 +127,7 @@
                         <option value="40.7128,-74.0060|New York, NY|10001">New York, NY</option>
                         <option value="custom">Custom — use the zip code below</option>
                     </select>
-                    <div class="fieldDescription">Pick your town and press Save at the bottom — no zip needed. If you never pick an area, the weather defaults to Wallingford, VT.</div>
+                    <div class="fieldDescription">Pick your town and press Save at the bottom — no zip needed. Only used in ZIP code mode; in Auto-detect mode the town follows the server's internet connection.</div>
                 </div>
                 <div class="inputContainer">
                     <label class="inputLabel inputLabelUnfocused" for="txtWeatherZip">Weather zip code</label>
@@ -290,6 +299,7 @@
                 document.querySelector("#selMp4Preference").value = cfgGet("Mp4Preference") || "full";
                 document.querySelector("#chkIncludeUserUploaded").checked = cfgGet("IncludeUserUploadedTier") !== false;
                 document.querySelector("#txtWeatherZip").value = cfgGet("WeatherZipCode") || "";
+                document.querySelector("#selWeatherMode").value = cfgGet("WeatherLocationMode") || "Auto";
                 document.querySelector("#txtFfmpegPath").value = cfgGet("FfmpegPath") || "";
                 document.querySelector("#txtWeatherFontPath").value = cfgGet("WeatherFontPath") || "";
                 var base = window.location.origin;
@@ -393,6 +403,7 @@
             cfgSet("IncludeUserUploadedTier", document.querySelector("#chkIncludeUserUploaded").checked);
             cfgSet("ActiveGuideTheme", document.querySelector("#selGuideTheme").value);
             cfgSet("WeatherZipCode", document.querySelector("#txtWeatherZip").value.trim() || "");
+            cfgSet("WeatherLocationMode", document.querySelector("#selWeatherMode").value || "Auto");
             cfgSet("FfmpegPath", document.querySelector("#txtFfmpegPath").value.trim());
             cfgSet("WeatherFontPath", document.querySelector("#txtWeatherFontPath").value.trim());
             cfgSet("AutoBuildEnabled", document.querySelector("#chkAutoBuild").checked);

@@ -41,6 +41,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Active guide theme id (see Guide/Themes). Default: woodgrain-78.</summary>
     public string ActiveGuideTheme { get; set; } = "woodgrain-78";
 
+    /// <summary>Weather location mode: "Auto" (default — geolocate the server's public IP) or "Zip" (use WeatherZipCode and its resolved coordinates).</summary>
+    public string WeatherLocationMode { get; set; } = "Auto";
+
     /// <summary>Weather channel zip code. Blank until you enter your own and press Resolve zip.</summary>
     public string WeatherZipCode { get; set; } = string.Empty;
 
